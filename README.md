@@ -1,5 +1,8 @@
 # AvioWeave Apiaries
 
+<img src="icon.svg" width="72" height="72" alt="icon" align="right">
+
+
 Beekeeping for browser flight sims: hives, apiary layouts, and the tools and labeling used to harvest and sell honey.
 
 Part of the [AvioWeave](https://github.com/avioweave) family.
