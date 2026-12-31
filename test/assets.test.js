@@ -21,6 +21,24 @@ test('hive is a metre-scale layered Group with attached entrance, roof, stand an
   for (const finish of ['paint', 'wood', 'metal', 'entrance']) assert.ok(materials.has(finish), finish);
 });
 
+test('the front entrance is an open recessed passage, not paint on a solid brood box', () => {
+  const hive = createHive();
+  hive.updateMatrixWorld(true);
+  const ray = (x, y) => new THREE.Raycaster(new THREE.Vector3(x, y, 0.5), new THREE.Vector3(0, 0, -1))
+    .intersectObject(hive, true).filter(hit => hit.object.name !== 'landing-board');
+  const passage = ray(0, 0.252);
+  const adjacent = ray(0.18, 0.252);
+  assert.ok(passage.length, 'an interior surface closes the passage');
+  assert.equal(passage[0].object.name, 'entrance', 'central ray sees the recessed dark passage');
+  assert.ok(passage[0].point.z < 0.19, 'passage is recessed behind the front face');
+  assert.equal(adjacent[0].object.material.name, 'paint', 'front panel remains solid beside the opening');
+  const winter = createHive({ month: 1 });
+  winter.updateMatrixWorld(true);
+  const winterHit = new THREE.Raycaster(new THREE.Vector3(0, 0.252, 0.5), new THREE.Vector3(0, 0, -1))
+    .intersectObject(winter, true)[0];
+  assert.equal(winterHit.object.name, 'entrance-reducer', 'winter reducer sits across the actual passage');
+});
+
 test('wood grain and roofing pattern are sampled by visible hive materials', () => {
   const hive = createHive();
   const brood = part(hive, 'brood-box');

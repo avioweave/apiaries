@@ -37,15 +37,31 @@ export function createHive({ color = 'ochre', roof = 'pitched', month } = {}) {
     box(stand, 'stand-leg', [0.052, 0.17, 0.052], wood, [x, 0.085, z]);
   for (const x of [-0.205, 0.205]) box(stand, 'stand-rail', [0.057, 0.045, 0.4], wood, [x, 0.18, 0]);
   box(hive, 'bottom-board', [WIDTH, 0.043, DEPTH], wood, [0, 0.217, 0]);
-  box(hive, 'brood-box', [WIDTH - 0.015, 0.245, DEPTH - 0.012], paint, [0, 0.362, 0]);
+  // The lower front wall stops around a real entrance opening; the dark
+  // surface sits behind the opening rather than being painted on a solid box.
+  const broodWidth = WIDTH - 0.015, broodDepth = DEPTH - 0.012;
+  const broodBottom = 0.2395, broodTop = 0.4845, openingTop = 0.2685;
+  const frontZ = broodDepth / 2 - 0.008;
+  box(hive, 'brood-box', [broodWidth, broodTop - openingTop, 0.016], paint,
+    [0, (broodTop + openingTop) / 2, frontZ]);
+  for (const side of [-1, 1]) {
+    box(hive, 'brood-side', [0.016, broodTop - broodBottom, broodDepth], paint,
+      [side * (broodWidth / 2 - 0.008), (broodTop + broodBottom) / 2, 0]);
+    box(hive, 'entrance-cheek', [(broodWidth - 0.23) / 2 - 0.016, openingTop - broodBottom, 0.016], paint,
+      [side * (0.23 / 2 + ((broodWidth - 0.23) / 2 - 0.016) / 2), (openingTop + broodBottom) / 2, frontZ]);
+  }
+  box(hive, 'brood-back', [broodWidth - 0.032, broodTop - broodBottom, 0.016], paint,
+    [0, (broodTop + broodBottom) / 2, -frontZ]);
+  box(hive, 'entrance', [0.23, openingTop - broodBottom, 0.008], dark,
+    [0, (openingTop + broodBottom) / 2, 0.165]);
+  box(hive, 'entrance-sill', [0.23, 0.005, 0.044], wood, [0, broodBottom + 0.0025, 0.182]);
   box(hive, 'brood-rim', [WIDTH + 0.003, 0.016, DEPTH + 0.003], trim, [0, 0.492, 0]);
   box(hive, 'super-box', [WIDTH - 0.015, 0.143, DEPTH - 0.012], paint, [0, 0.572, 0]);
   box(hive, 'super-rim', [WIDTH + 0.003, 0.014, DEPTH + 0.003], trim, [0, 0.65, 0]);
   for (const y of [0.29, 0.36, 0.43, 0.56]) {
     for (const z of [-0.208, 0.208]) box(hive, 'wood-joint', [0.485, 0.003, 0.004], wood, [0, y, z]);
   }
-  // Recessed-looking dark slot below the brood box; projecting landing board marks the front.
-  box(hive, 'entrance', [0.23, 0.018, 0.007], dark, [0, 0.249, 0.212]);
+  // Projecting landing board marks the open front passage.
   box(hive, 'landing-board', [0.32, 0.016, 0.16], wood, [0, 0.222, 0.255]);
   for (const x of [-0.255, 0.255]) {
     box(hive, x < 0 ? 'handle-left' : 'handle-right', [0.015, 0.023, 0.108], wood, [x, 0.575, 0]);
