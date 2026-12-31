@@ -19,6 +19,22 @@ test('Pages includes exact source modules and favicon at the paths used by the d
   for (const path of ['./app.js', './apiary.js', './icon.svg']) assert.ok(html.includes(path) || read('docs/app.js').toString().includes(path));
 });
 
+test('Pages mirrors procedural maps and stages the additional smoker beside the 3D hive', () => {
+  assert.deepEqual(read('src/textures.js'), read('docs/textures.js'));
+  const source = read('demo/app.js').toString();
+  assert.ok(source.includes('createSmoker('));
+  assert.ok(source.includes('smoker.position.set('));
+  assert.ok(read('docs/index.html').toString().includes('Bee smoker'));
+  assert.deepEqual(read('demo/app.js'), read('docs/app.js'));
+});
+
+test('review camera and scene mode can be reproduced with URL parameters', () => {
+  const app = read('demo/app.js').toString();
+  assert.ok(app.includes('new URLSearchParams(location.search)'));
+  assert.ok(app.includes("params.get('mode')"));
+  assert.ok(app.includes("params.get('camera')"));
+});
+
 test('Pages mirrors 3D assets and pinned MIT Three.js runtime across the publication boundary', () => {
   assert.deepEqual(read('src/assets.js'), read('docs/assets.js'));
   assert.deepEqual(read('node_modules/three/build/three.module.min.js'), read('docs/vendor/three.module.min.js'));

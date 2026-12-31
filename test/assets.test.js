@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createHive, createApiary } from '../src/assets.js';
+import * as assets from '../src/assets.js';
 import { generateApiary } from '../src/apiary.js';
 
 const bounds = group => new THREE.Box3().setFromObject(group);
@@ -20,12 +21,51 @@ test('hive is a metre-scale layered Group with attached entrance, roof, stand an
   for (const finish of ['paint', 'wood', 'metal', 'entrance']) assert.ok(materials.has(finish), finish);
 });
 
+test('wood grain and roofing pattern are sampled by visible hive materials', () => {
+  const hive = createHive();
+  const brood = part(hive, 'brood-box');
+  const stand = part(hive, 'stand-leg');
+  const roof = part(hive, 'roof-panel');
+  for (const mesh of [brood, stand, roof]) {
+    assert.ok(mesh.material.map instanceof THREE.DataTexture, mesh.name);
+    const tex = mesh.material.map;
+    assert.equal(tex.colorSpace, THREE.SRGBColorSpace);
+    assert.ok(new Set(Array.from(tex.image.data).filter((_, i) => i % 4 === 0)).size > 12, `${mesh.name} map must visibly vary`);
+    assert.ok(mesh.geometry.attributes.uv, `${mesh.name} needs UVs to sample the texture`);
+  }
+  assert.notEqual(brood.material.map, roof.material.map);
+});
+
+test('physical wood joints and raised metal roof seams read at close range', () => {
+  const hive = createHive();
+  const meshNames = [];
+  hive.traverse(o => { if (o.isMesh) meshNames.push(o.name); });
+  assert.ok(meshNames.filter(n => n === 'wood-joint').length >= 3);
+  assert.ok(meshNames.filter(n => n === 'roof-seam').length >= 4);
+  const eave = bounds(part(hive, 'eave'));
+  const seam = bounds(part(hive, 'roof-seam'));
+  assert.ok(seam.min.y > eave.min.y && seam.max.y > eave.max.y);
+});
+
 test('appearance options change actual material and roof geometry, and reject unsupported inputs', () => {
   const flat = createHive({ color: 'sage', roof: 'flat' });
   const pitched = createHive({ color: 'ochre', roof: 'pitched' });
   assert.notEqual(part(flat, 'brood-box').material.color.getHex(), part(pitched, 'brood-box').material.color.getHex());
   assert.ok(bounds(part(pitched, 'roof')).max.y > bounds(part(flat, 'roof')).max.y);
   for (const options of [{ color: 'toString' }, { roof: 'dome' }]) assert.throws(() => createHive(options), RangeError);
+});
+
+test('smoker factory exposes a scaled vented metal can, conical spout, handle and bellows', () => {
+  assert.equal(typeof assets.createSmoker, 'function');
+  const smoker = assets.createSmoker();
+  assert.ok(smoker instanceof THREE.Group);
+  for (const name of ['firebox', 'lid', 'spout', 'bellows', 'handle', 'vent']) assert.ok(part(smoker, name), name);
+  const b = bounds(smoker);
+  assert.ok(b.min.y >= -0.001 && b.max.y > 0.22 && b.max.y < 0.4);
+  assert.ok(b.max.x - b.min.x < 0.3 && b.max.z - b.min.z < 0.3);
+  const finishes = new Set();
+  smoker.traverse(o => { if (o.isMesh) { assert.equal(o.castShadow, true); assert.equal(o.receiveShadow, true); finishes.add(o.material.name); } });
+  for (const name of ['smoker-metal', 'bellows-leather', 'smoker-wood', 'vent-dark']) assert.ok(finishes.has(name));
 });
 
 test('apiary maps planner metres and entrances to 3D positions and headings deterministically', () => {

@@ -4,6 +4,7 @@ mkdirSync('docs/vendor/addons', { recursive: true });
 for (const [source, dest] of [
   ['src/apiary.js', 'docs/apiary.js'],
   ['src/assets.js', 'docs/assets.js'],
+  ['src/textures.js', 'docs/textures.js'],
   ['demo/app.js', 'docs/app.js'],
   ['icon.svg', 'docs/icon.svg'],
   ['node_modules/three/build/three.module.min.js', 'docs/vendor/three.module.min.js'],

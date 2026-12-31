@@ -23,7 +23,7 @@ python3 -m http.server 8000 --directory docs
 
 ```js
 import * as THREE from 'three';
-import { createHive, createApiary, HIVE_COLORS, HIVE_ROOFS } from '@avioweave/apiaries';
+import { createHive, createApiary, createSmoker, HIVE_COLORS, HIVE_ROOFS } from '@avioweave/apiaries';
 import { generateApiary, renderApiarySvg } from '@avioweave/apiaries/planner';
 
 const hive = createHive({ color: 'sage', roof: 'pitched' }); // THREE.Group
@@ -31,10 +31,13 @@ scene.add(hive); // local +Z is the entrance/front; base at y=0, metres
 const plan = generateApiary({ rows: 2, columns: 3, columnSpacing: 1.2, rowSpacing: 2, facing: 'south' });
 const apiary = createApiary(plan, { color: 'ochre', roof: 'flat' });
 scene.add(apiary); // plan +x east → world +x, plan +y south → world +z
+const smoker = createSmoker(); // standalone THREE.Group, roughly 28 cm tall, base at y=0
+smoker.position.set(plan.hives[0].x + 0.47, 0, plan.hives[0].y + 0.36);
+scene.add(smoker);
 const svg = renderApiarySvg(plan); // retained planner/export
 ```
 
-Use Three.js `>=0.160.0` as a peer dependency in the sim. Returned groups contain named meshes for stand, bottom board, brood and super boxes, painted trim, side handles, entrance slot, landing board and metal lid; all meshes cast and receive shadows with `MeshStandardMaterial` finishes. Colors: `ochre`, `sage`, `ivory`, `blue`; roof shapes: `pitched`, `flat`. Each call creates independently owned geometry/materials; dispose meshes' resources when removing large numbers of hives. The scene demo adds its own lights and ground; factories do not.
+Use Three.js `>=0.160.0` as a peer dependency in the sim. Returned hive groups contain named meshes for stand, bottom board, brood and super boxes, painted trim, side handles, entrance slot, landing board and metal lid; all meshes cast and receive shadows with `MeshStandardMaterial` finishes. The wood and paint sample a deterministic procedural grain map; roof panels sample a galvanized pattern and have raised seams. `createSmoker()` provides a vented metal can, conical lid/spout, handle and wooden/leather bellows. Colors: `ochre`, `sage`, `ivory`, `blue`; roof shapes: `pitched`, `flat`. Each call creates independently owned geometry/materials; procedural texture maps are shared and should be disposed only after all assets are finished. The scene demo adds its own lights and ground; factories do not.
 
 Coordinates and dimensions are metres, with planner origin at the **north-west** corner, +x east and +y south. Hive centers use a 0.51 × 0.42 m **box** footprint; roof and landing board project beyond that. Rows/columns range from 1 to 100 with at most 1000 hives, and pitches cannot be smaller than the box footprint. For tight placement, allow extra space for roof overhangs, landings, aisles and access. This is stylized simulation equipment, not engineering or beekeeping advice.
 
@@ -42,10 +45,11 @@ Coordinates and dimensions are metres, with planner origin at the **north-west**
 
 | Item | State |
 |---|---|
-| Layered hive with stand, brood/super, entrance and lid | Scene-verified |
+| Layered hive with stand, brood/super, entrance, wood grain and ridged lid | Scene-verified |
+| Handheld bee smoker with bellows | Scene-verified |
 | Flat/ pitched roof and four paint colors | Scene-verified |
 | Deterministic planned apiary | Scene-verified |
-| Frames, smoker, bee suit, extractor, bottles | Not modeled |
+| Removable frames, hive tool, bee suit, extractor, bottles | Not modeled |
 | Bee flight/foraging, honey processing, physics | Not simulated |
 
 ## Scope & what to build next (read this first)

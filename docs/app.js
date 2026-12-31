@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { generateApiary, renderApiarySvg } from './apiary.js';
-import { createApiary, createHive } from './assets.js';
+import { createApiary, createHive, createSmoker } from './assets.js';
 
 const form = document.querySelector('#planner');
 const preview = document.querySelector('#preview');
@@ -10,6 +10,10 @@ const status = document.querySelector('#status');
 const canvas = document.querySelector('#scene');
 const view = document.querySelector('#view');
 const preset = document.querySelector('#camera');
+const params = new URLSearchParams(location.search);
+for (const [select, value] of [[form.elements.mode, params.get('mode')], [preset, params.get('camera')]]) {
+  if ([...select.options].some(option => option.value === value)) select.value = value;
+}
 let current, asset;
 
 const scene = new THREE.Scene();
@@ -77,7 +81,12 @@ function update() {
     });
     if (asset) scene.remove(asset);
     const options = { color: fields.color, roof: fields.roof };
-    asset = fields.mode === 'single' ? createHive(options) : createApiary(current, options);
+    asset = new THREE.Group(); asset.name = 'apiary-showcase';
+    asset.add(fields.mode === 'single' ? createHive(options) : createApiary(current, options));
+    const smoker = createSmoker();
+    smoker.position.set(fields.mode === 'single' ? 0.47 : current.hives[0].x + 0.47,
+      0, fields.mode === 'single' ? 0.36 : current.hives[0].y + 0.36);
+    asset.add(smoker);
     scene.add(asset);
     preview.innerHTML = renderApiarySvg(current);
     summary.textContent = `${fields.mode === 'single' ? 'One detailed hive · ' : ''}${current.hives.length} hives · ${current.bounds.width} × ${current.bounds.depth} m plan`;
