@@ -13,7 +13,8 @@
   },
   "exports": {
     ".": "./src/assets.js",
-    "./planner": "./src/apiary.js"
+    "./planner": "./src/apiary.js",
+    "./season": "./src/season.js"
   },
   "files": ["src/", "README.md"],
   "devDependencies": {

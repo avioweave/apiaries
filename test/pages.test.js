@@ -36,6 +36,15 @@ test('Pages demo exposes polygon editor and renders selected site overlay', () =
   assert.deepEqual(read('demo/app.js'), read('docs/app.js'));
 });
 
+test('Pages mirrors season module and month control affects 3D builders', () => {
+  assert.deepEqual(read('src/season.js'), read('docs/season.js'));
+  assert.equal(JSON.parse(read('package.json')).exports['./season'], './src/season.js');
+  assert.ok(read('docs/index.html').toString().includes('name="month"'));
+  const app = read('demo/app.js').toString();
+  assert.ok(app.includes('month: Number(fields.month)'));
+  assert.deepEqual(read('demo/app.js'), read('docs/app.js'));
+});
+
 test('review camera and scene mode can be reproduced with URL parameters', () => {
   const app = read('demo/app.js').toString();
   assert.ok(app.includes('new URLSearchParams(location.search)'));

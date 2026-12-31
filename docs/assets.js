@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { getHiveTextures } from './textures.js';
+import { createSeasonDetails } from './season.js';
 
 /** Metres; local +Z is the entrance/front, +Y is up, centered on the hive footprint. */
 export const HIVE_COLORS = Object.freeze({ ochre: 0xd9a24f, sage: 0x78977d, ivory: 0xe9d7ad, blue: 0x648c9f });
@@ -19,7 +20,7 @@ function box(parent, name, size, material, center) {
 }
 
 /** Create a standalone reusable THREE.Group hive. Caller owns its geometry/material disposal. */
-export function createHive({ color = 'ochre', roof = 'pitched' } = {}) {
+export function createHive({ color = 'ochre', roof = 'pitched', month } = {}) {
   if (!Object.hasOwn(HIVE_COLORS, color)) throw new RangeError(`unknown hive color: ${color}`);
   if (!HIVE_ROOFS.includes(roof)) throw new RangeError(`unknown roof: ${roof}`);
   const hive = new THREE.Group(); hive.name = 'hive';
@@ -74,6 +75,7 @@ export function createHive({ color = 'ochre', roof = 'pitched' } = {}) {
     piece(cap, 'front-gable', gable, trim, 0, 0, 0.211);
     piece(cap, 'back-gable', gable, trim, 0, 0, -0.225);
   }
+  if (month !== undefined) hive.add(createSeasonDetails({ month, roof }));
   return hive;
 }
 

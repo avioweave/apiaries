@@ -11,7 +11,7 @@ const canvas = document.querySelector('#scene');
 const view = document.querySelector('#view');
 const preset = document.querySelector('#camera');
 const params = new URLSearchParams(location.search);
-for (const [select, value] of [[form.elements.mode, params.get('mode')], [form.elements.shape, params.get('shape')], [preset, params.get('camera')]]) {
+for (const [select, value] of [[form.elements.mode, params.get('mode')], [form.elements.shape, params.get('shape')], [form.elements.month, params.get('month')], [preset, params.get('camera')]]) {
   if ([...select.options].some(option => option.value === value)) select.value = value;
 }
 let current, asset;
@@ -82,7 +82,7 @@ function update() {
       ? planApiaryInPolygon({ ...layout, polygon: JSON.parse(fields.polygon), setback: Number(fields.setback) })
       : generateApiary({ ...layout, rows: Number(fields.rows), columns: Number(fields.columns) });
     if (asset) scene.remove(asset);
-    const options = { color: fields.color, roof: fields.roof };
+    const options = { color: fields.color, roof: fields.roof, month: Number(fields.month) };
     asset = new THREE.Group(); asset.name = 'apiary-showcase';
     if (current.site && fields.mode !== 'single') asset.add(createSiteOverlay(current));
     asset.add(fields.mode === 'single' ? createHive(options) : createApiary(current, options));
