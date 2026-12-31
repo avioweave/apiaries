@@ -7,5 +7,16 @@
     "build": "node scripts/build.js",
     "test": "node --test test/*.test.js",
     "check": "npm run build && npm test"
+  },
+  "peerDependencies": {
+    "three": ">=0.160.0"
+  },
+  "exports": {
+    ".": "./src/assets.js",
+    "./planner": "./src/apiary.js"
+  },
+  "files": ["src/", "README.md"],
+  "devDependencies": {
+    "three": "0.170.0"
   }
 }

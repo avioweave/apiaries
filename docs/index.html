@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#182c24">
-  <meta name="description" content="Design a scalable beehive layout and export its coordinates or SVG plan.">
+  <meta name="description" content="Reusable Three.js hive assets and interactive apiary scene with a scalable planner and SVG/JSON export.">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }</script>
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <title>Apiary Planner · AvioWeave</title>
   <style>
@@ -26,16 +27,25 @@
     .actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
     .note { color: #b9c8aa; font-size: .85rem; line-height: 1.5; }
     #status { color: #f0c974; min-height: 1.4em; }
-    #preview { overflow: auto; background: #273c30; border: 1px solid #60765b; border-radius: 12px; min-height: 300px; }
+    #preview { overflow: auto; background: #273c30; border: 1px solid #60765b; border-radius: 12px; max-height: 360px; }
     #preview svg { display: block; max-width: none; }
-    @media (max-width: 750px) { main { grid-template-columns: 1fr; } }
+    #view { width: 100%; height: min(65vw, 600px); min-height: 350px; border: 1px solid #60765b; border-radius: 12px; overflow: hidden; background: #b7cfcb; }
+    #scene { display: block; width: 100%; height: 100%; touch-action: none; }
+    .view-controls { display: flex; align-items: center; gap: .8rem; margin: .6rem 0; flex-wrap: wrap; }
+    .view-controls label { display: flex; align-items: center; gap: .5rem; }
+    @media (max-width: 750px) { main { grid-template-columns: 1fr; } #view { height: 65vw; min-height: 300px; } }
   </style>
 </head>
 <body>
-  <header><h1>Apiary Planner</h1><p>AvioWeave · arrange hives, check orientation, export a plan.</p></header>
+  <header><h1>Apiary 3D asset library</h1><p>AvioWeave · reusable Three.js hives, interactive scene and exportable footprint plan.</p></header>
   <main>
     <aside>
       <form id="planner">
+        <fieldset><legend>Hive asset</legend>
+          <label>Scene <select name="mode"><option value="apiary">Apiary layout</option><option value="single">Single hive closeup</option></select></label>
+          <label>Paint <select name="color"><option value="ochre">Honey ochre</option><option value="sage">Sage green</option><option value="ivory">Ivory</option><option value="blue">Slate blue</option></select></label>
+          <label>Roof <select name="roof"><option value="pitched">Pitched metal</option><option value="flat">Flat metal</option></select></label>
+        </fieldset>
         <fieldset><legend>Layout in metres</legend>
           <label>Rows <input name="rows" type="number" min="1" max="100" step="1" value="3"></label>
           <label>Hives per row <input name="columns" type="number" min="1" max="100" step="1" value="4"></label>
@@ -46,9 +56,13 @@
       </form>
       <p id="status" role="status"></p>
       <div class="actions"><button type="button" data-export="json">Export JSON</button><button type="button" data-export="svg">Export SVG</button></div>
-      <p class="note">A schematic, not a siting or beekeeping recommendation. Footprint measures hive boxes only, excluding access, setbacks and local rules. Each hive is modeled as a 0.51 × 0.42 m footprint. No external imagery.</p>
+      <p class="note">A stylized Langstroth-style hive, not siting or beekeeping advice. Planner footprint measures boxes (0.51 × 0.42 m), excluding roof overhang, landing board, access, setbacks and local rules. Geometry and finishes are procedural; no external artwork.</p>
     </aside>
-    <section aria-label="Apiary preview"><h2 id="summary"></h2><div id="preview"></div><p class="note">North is up. Dark dots show entrances. Scroll the plan when it exceeds the viewport.</p></section>
+    <section aria-label="Apiary preview"><h2 id="summary"></h2>
+      <div class="view-controls"><label>Camera <select id="camera"><option value="quarter">Quarter</option><option value="side">Side</option><option value="top">Top</option><option value="close">Close profile</option></select></label><span>Drag to orbit · scroll to zoom · right-drag to pan</span></div>
+      <div id="view"><canvas id="scene" tabindex="0" aria-label="Interactive 3D beehive and apiary scene"></canvas><p id="nogl" hidden>WebGL is unavailable; use the SVG plan below.</p></div>
+      <details><summary>2D footprint plan (SVG)</summary><div id="preview"></div><p class="note">North is up; dark dots mark entrances. Scroll for larger plans.</p></details>
+    </section>
   </main>
   <script type="module" src="./app.js"></script>
 </body>

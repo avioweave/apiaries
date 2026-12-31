@@ -4,30 +4,49 @@
 
 Beekeeping for browser flight sims: hives, apiary layouts, and the tools and labeling used to harvest and sell honey. Part of the [AvioWeave](https://github.com/avioweave) family.
 
-## Try the planner
+## Try the 3D demo
 
-[Open the interactive apiary planner](https://avioweave.github.io/apiaries/). Adjust rows, columns, center-to-center pitches and entrance heading; preview the top-down hive layout and export either coordinates (JSON) or a self-contained SVG. The artwork is original procedural SVG, with no third-party assets.
+[Open the interactive Three.js apiary](https://avioweave.github.io/apiaries/). Drag to orbit, scroll to zoom; switch between an arranged apiary and a single hive with quarter, side, top and close camera presets. Change the paint and roof, or adjust rows, spacing and orientation. JSON and SVG footprint exports remain available.
 
-For local development, use Node.js 18+ (no install or external packages):
+For local development, use Node.js 18+:
 
 ```sh
+npm ci
 npm run check
 python3 -m http.server 8000 --directory docs
 # Open http://localhost:8000/
 ```
 
-`npm run build` mirrors the browser module, demo controller and favicon into `docs/`. `npm test` checks generated layout, errors, SVG geometry and byte parity for the mirrored Pages assets. Commit `docs/` after building: Pages serves `main:/docs`, not repository-root source files.
+`npm run build` mirrors the source modules, demo, favicon and a pinned Three.js 0.170.0 runtime plus OrbitControls into `docs/`. Three.js is MIT licensed; the exact license is mirrored in `docs/vendor/three-LICENSE`. No external artwork or network dependencies at runtime. `npm test` checks layout, SVG, model geometry/materials, orientation and Pages mirror parity. Commit `docs/` after building: Pages serves `main:/docs`.
 
-## JS API
+## Three.js asset API
 
 ```js
-import { generateApiary, renderApiarySvg } from './src/apiary.js';
+import * as THREE from 'three';
+import { createHive, createApiary, HIVE_COLORS, HIVE_ROOFS } from '@avioweave/apiaries';
+import { generateApiary, renderApiarySvg } from '@avioweave/apiaries/planner';
+
+const hive = createHive({ color: 'sage', roof: 'pitched' }); // THREE.Group
+scene.add(hive); // local +Z is the entrance/front; base at y=0, metres
 const plan = generateApiary({ rows: 2, columns: 3, columnSpacing: 1.2, rowSpacing: 2, facing: 'south' });
-console.log(plan.bounds, plan.hives[0].entrance);
-const svg = renderApiarySvg(plan);
+const apiary = createApiary(plan, { color: 'ochre', roof: 'flat' });
+scene.add(apiary); // plan +x east → world +x, plan +y south → world +z
+const svg = renderApiarySvg(plan); // retained planner/export
 ```
 
-Coordinates and dimensions are metres, with origin at the **north-west** corner, +x east and +y south. Hive centers use a 0.51 × 0.42 m footprint; `entrance` is on the selected face. Rows/columns range from 1 to 100 with at most 1000 hives, and pitches cannot be smaller than a hive footprint. The footprint bounding box includes hives only, **not** access aisles, setbacks, terrain, or local requirements. This is a schematic sim/layout primitive, not a site-safety recommendation or an architectural hive model.
+Use Three.js `>=0.160.0` as a peer dependency in the sim. Returned groups contain named meshes for stand, bottom board, brood and super boxes, painted trim, side handles, entrance slot, landing board and metal lid; all meshes cast and receive shadows with `MeshStandardMaterial` finishes. Colors: `ochre`, `sage`, `ivory`, `blue`; roof shapes: `pitched`, `flat`. Each call creates independently owned geometry/materials; dispose meshes' resources when removing large numbers of hives. The scene demo adds its own lights and ground; factories do not.
+
+Coordinates and dimensions are metres, with planner origin at the **north-west** corner, +x east and +y south. Hive centers use a 0.51 × 0.42 m **box** footprint; roof and landing board project beyond that. Rows/columns range from 1 to 100 with at most 1000 hives, and pitches cannot be smaller than the box footprint. For tight placement, allow extra space for roof overhangs, landings, aisles and access. This is stylized simulation equipment, not engineering or beekeeping advice.
+
+## Equipment coverage
+
+| Item | State |
+|---|---|
+| Layered hive with stand, brood/super, entrance and lid | Scene-verified |
+| Flat/ pitched roof and four paint colors | Scene-verified |
+| Deterministic planned apiary | Scene-verified |
+| Frames, smoker, bee suit, extractor, bottles | Not modeled |
+| Bee flight/foraging, honey processing, physics | Not simulated |
 
 ## Scope & what to build next (read this first)
 
@@ -46,11 +65,7 @@ on confirmation, it's a real, named ask with three distinct parts, **in priority
    clover, wildflower, etc.), harvest date, local-source claims. This is a real, research-grounded
    labeling-convention task, not invented text.
 
-**What exists today (already built, see "Try the planner" above):** a top-down hive LAYOUT planner only —
-rows/columns/spacing/entrance-heading for an apiary site plan, exported as JSON or SVG. This is the
-*site-planning* piece, not the tools/processing/labeling Lewis actually asked for. **The three items above
-are the real remaining scope** — don't treat the layout planner as "done" in a way that closes out the ask;
-it's one small piece of a bigger, still-open brief.
+**What exists now:** the 3D hive and apiary composition above, alongside the retained JSON/SVG footprint planner. This first asset slice is not the tools, processing and labeling Lewis also asked for. **The three items above remain open scope**; do not treat the hive scene as closing out the broader brief.
 
 **Possible future tie-in, not required now:** bee flight/foraging behavior tied into pollination could
 eventually connect to Plants/Trees' bloom timing and Wildlife's pollinator-relevant species — worth knowing
