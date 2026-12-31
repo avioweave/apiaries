@@ -28,6 +28,14 @@ test('Pages mirrors procedural maps and stages the additional smoker beside the 
   assert.deepEqual(read('demo/app.js'), read('docs/app.js'));
 });
 
+test('Pages demo exposes polygon editor and renders selected site overlay', () => {
+  const html = read('docs/index.html').toString();
+  for (const token of ['name="shape"', 'name="polygon"', 'name="setback"']) assert.ok(html.includes(token), token);
+  const app = read('demo/app.js').toString();
+  for (const token of ['planApiaryInPolygon(', 'createSiteOverlay(', 'JSON.parse(fields.polygon)']) assert.ok(app.includes(token), token);
+  assert.deepEqual(read('demo/app.js'), read('docs/app.js'));
+});
+
 test('review camera and scene mode can be reproduced with URL parameters', () => {
   const app = read('demo/app.js').toString();
   assert.ok(app.includes('new URLSearchParams(location.search)'));

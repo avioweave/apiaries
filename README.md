@@ -23,8 +23,8 @@ python3 -m http.server 8000 --directory docs
 
 ```js
 import * as THREE from 'three';
-import { createHive, createApiary, createSmoker, HIVE_COLORS, HIVE_ROOFS } from '@avioweave/apiaries';
-import { generateApiary, renderApiarySvg } from '@avioweave/apiaries/planner';
+import { createHive, createApiary, createSmoker, createSiteOverlay, HIVE_COLORS, HIVE_ROOFS } from '@avioweave/apiaries';
+import { generateApiary, planApiaryInPolygon, renderApiarySvg } from '@avioweave/apiaries/planner';
 
 const hive = createHive({ color: 'sage', roof: 'pitched' }); // THREE.Group
 scene.add(hive); // local +Z is the entrance/front; base at y=0, metres
@@ -35,9 +35,18 @@ const smoker = createSmoker(); // standalone THREE.Group, roughly 28 cm tall, ba
 smoker.position.set(plan.hives[0].x + 0.47, 0, plan.hives[0].y + 0.36);
 scene.add(smoker);
 const svg = renderApiarySvg(plan); // retained planner/export
+
+const shaped = planApiaryInPolygon({
+  polygon: [[0, 0], [5, 0], [5, 2], [3, 2], [3, 5], [0, 5]],
+  columnSpacing: 1.2, rowSpacing: 2, setback: 0.2, facing: 'south',
+});
+scene.add(createApiary(shaped));
+scene.add(createSiteOverlay(shaped)); // ground XZ site boundary
 ```
 
 Use Three.js `>=0.160.0` as a peer dependency in the sim. Returned hive groups contain named meshes for stand, bottom board, brood and super boxes, painted trim, side handles, entrance slot, landing board and metal lid; all meshes cast and receive shadows with `MeshStandardMaterial` finishes. The wood and paint sample a deterministic procedural grain map; roof panels sample a galvanized pattern and have raised seams. `createSmoker()` provides a vented metal can, conical lid/spout, handle and wooden/leather bellows. Colors: `ochre`, `sage`, `ivory`, `blue`; roof shapes: `pitched`, `flat`. Each call creates independently owned geometry/materials; procedural texture maps are shared and should be disposed only after all assets are finished. The scene demo adds its own lights and ground; factories do not.
+
+`planApiaryInPolygon` accepts a simple (non-self-intersecting), nonzero-area polygon of finite `[east,south]` metre pairs, including concave shapes and translated/negative coordinates. It scans a deterministic grid anchored at the polygon's minimum x/y. Each accepted hive's **entire rotated box footprint** has the requested setback from every boundary segment; candidates intersecting a notch or boundary are excluded. Setback is measured to boxes, not roof overhangs or landing boards. The rectangular `generateApiary` API and its output remain unchanged. Grid candidates are capped at 100,000, accepted hives at 1,000. The 3D overlay and SVG export show the site boundary.
 
 Coordinates and dimensions are metres, with planner origin at the **north-west** corner, +x east and +y south. Hive centers use a 0.51 × 0.42 m **box** footprint; roof and landing board project beyond that. Rows/columns range from 1 to 100 with at most 1000 hives, and pitches cannot be smaller than the box footprint. For tight placement, allow extra space for roof overhangs, landings, aisles and access. This is stylized simulation equipment, not engineering or beekeeping advice.
 

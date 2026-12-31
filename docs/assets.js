@@ -108,6 +108,28 @@ export function createSmoker() {
   return smoker;
 }
 
+/** Ground-level, transparent polygon fill and boundary in world metres (+Z south). */
+export function createSiteOverlay(plan) {
+  if (!plan?.site?.polygon) throw new TypeError('expected a polygon apiary plan');
+  const points = plan.site.polygon;
+  const shape = new THREE.Shape();
+  shape.moveTo(...points[0]);
+  for (const point of points.slice(1)) shape.lineTo(...point);
+  shape.closePath();
+  const overlay = new THREE.Group(); overlay.name = 'site-overlay';
+  const fill = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({
+    name: 'site-fill', color: 0x527965, transparent: true, opacity: 0.58, depthWrite: false, side: THREE.DoubleSide,
+  }));
+  fill.name = 'site-fill'; fill.rotation.x = Math.PI / 2; fill.position.y = 0.006;
+  overlay.add(fill);
+  const vertices = points.flatMap(([x, z]) => [x, 0.016, z]);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  const outline = new THREE.LineLoop(geometry, new THREE.LineBasicMaterial({ name: 'site-outline', color: 0xffdc78 }));
+  outline.name = 'site-outline'; overlay.add(outline);
+  return overlay;
+}
+
 /** Plan x (east) becomes world x; plan y (south) becomes world z, origin NW corner. */
 export function createApiary(plan, options = {}) {
   if (!plan || !Array.isArray(plan.hives)) throw new TypeError('expected a generated apiary plan');
