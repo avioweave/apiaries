@@ -36,6 +36,16 @@ test('Pages demo exposes polygon editor and renders selected site overlay', () =
   assert.deepEqual(read('demo/app.js'), read('docs/app.js'));
 });
 
+test('polygon demo offers an equipment envelope and front access clearance', () => {
+  const html = read('docs/index.html').toString();
+  assert.match(html, /name="footprint"[^>]*>[\s\S]*value="equipment" selected/);
+  assert.match(html, /name="frontAccess"/);
+  const app = read('demo/app.js').toString();
+  assert.match(app, /footprint: fields\.footprint/);
+  assert.match(app, /frontAccess: Number\(fields\.frontAccess\)/);
+  assert.match(app, /current\.site && fields\.mode !== 'single'/);
+});
+
 test('Pages mirrors season module and month control affects 3D builders', () => {
   assert.deepEqual(read('src/season.js'), read('docs/season.js'));
   assert.equal(JSON.parse(read('package.json')).exports['./season'], './src/season.js');

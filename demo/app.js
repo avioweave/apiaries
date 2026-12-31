@@ -11,7 +11,7 @@ const canvas = document.querySelector('#scene');
 const view = document.querySelector('#view');
 const preset = document.querySelector('#camera');
 const params = new URLSearchParams(location.search);
-for (const [select, value] of [[form.elements.mode, params.get('mode')], [form.elements.shape, params.get('shape')], [form.elements.month, params.get('month')], [preset, params.get('camera')]]) {
+for (const [select, value] of [[form.elements.mode, params.get('mode')], [form.elements.shape, params.get('shape')], [form.elements.footprint, params.get('footprint')], [form.elements.month, params.get('month')], [preset, params.get('camera')]]) {
   if ([...select.options].some(option => option.value === value)) select.value = value;
 }
 let current, asset;
@@ -79,14 +79,15 @@ function update() {
       rowSpacing: Number(fields.rowSpacing), columnSpacing: Number(fields.columnSpacing), facing: fields.facing,
     };
     current = fields.shape === 'polygon'
-      ? planApiaryInPolygon({ ...layout, polygon: JSON.parse(fields.polygon), setback: Number(fields.setback) })
+      ? planApiaryInPolygon({ ...layout, polygon: JSON.parse(fields.polygon), setback: Number(fields.setback),
+        footprint: fields.footprint, frontAccess: Number(fields.frontAccess) })
       : generateApiary({ ...layout, rows: Number(fields.rows), columns: Number(fields.columns) });
     if (asset) scene.remove(asset);
     const options = { color: fields.color, roof: fields.roof, month: Number(fields.month) };
     asset = new THREE.Group(); asset.name = 'apiary-showcase';
     if (current.site && fields.mode !== 'single') asset.add(createSiteOverlay(current));
     asset.add(fields.mode === 'single' ? createHive(options) : createApiary(current, options));
-    if (current.hives.length) {
+    if (current.hives.length && (!current.site || fields.mode === 'single')) {
       const smoker = createSmoker();
       smoker.position.set(fields.mode === 'single' ? 0.47 : current.hives[0].x + 0.47,
         0, fields.mode === 'single' ? 0.36 : current.hives[0].y + 0.36);

@@ -27,6 +27,25 @@ export function generateApiary({ rows = 3, columns = 4, columnSpacing = 1.2, row
   return { unit: 'm', hives, bounds: { width: round((columns - 1) * columnSpacing + WIDTH), depth: round((rows - 1) * rowSpacing + DEPTH) } };
 }
 
+// Conservative ground envelope in hive-local metres: pitched eaves, flat lid,
+// and landing board. Access extends from the landing edge, not the box face.
+const EQUIPMENT_HALF_WIDTH = 0.30;
+const EQUIPMENT_BACK = -0.245;
+const EQUIPMENT_FRONT = 0.335;
+function equipmentOffsets(facing, frontAccess) {
+  const front = EQUIPMENT_FRONT + frontAccess;
+  const corners = [[-EQUIPMENT_HALF_WIDTH, EQUIPMENT_BACK], [EQUIPMENT_HALF_WIDTH, EQUIPMENT_BACK],
+    [EQUIPMENT_HALF_WIDTH, front], [-EQUIPMENT_HALF_WIDTH, front]];
+  const rotated = corners.map(([x, y]) => {
+    if (facing === 'north') return [-x, -y];
+    if (facing === 'east') return [y, -x];
+    if (facing === 'west') return [-y, x];
+    return [x, y];
+  });
+  return { minX: Math.min(...rotated.map(p => p[0])), maxX: Math.max(...rotated.map(p => p[0])),
+    minY: Math.min(...rotated.map(p => p[1])), maxY: Math.max(...rotated.map(p => p[1])) };
+}
+
 const EPS = 1e-9;
 const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
 const between = (a, b, c) => Math.min(a, b) - EPS <= c && c <= Math.max(a, b) + EPS;
@@ -94,31 +113,45 @@ function rectangleFits(x, y, width, depth, polygon, setback) {
   return true;
 }
 
-/** Deterministic row-major grid clipped by a finite simple polygon. Box footprint plus setback stays inside. */
-export function planApiaryInPolygon({ polygon, columnSpacing = 1.2, rowSpacing = 2, setback = 0, facing = 'south' } = {}) {
+/** Deterministic row-major grid clipped by a finite simple polygon. Default preserves box-only placements. */
+export function planApiaryInPolygon({ polygon, columnSpacing = 1.2, rowSpacing = 2, setback = 0,
+  facing = 'south', footprint = 'box', frontAccess = 0 } = {}) {
   const site = validatePolygon(polygon);
   if (!Object.hasOwn(faces, facing)) throw new RangeError('unknown facing');
+  if (!['box', 'equipment'].includes(footprint)) throw new RangeError('unknown footprint');
+  if (!Number.isFinite(frontAccess) || frontAccess < 0) throw new RangeError('frontAccess must be nonnegative and finite');
   const width = facing === 'east' || facing === 'west' ? DEPTH : WIDTH;
   const depth = facing === 'east' || facing === 'west' ? WIDTH : DEPTH;
-  if (!Number.isFinite(columnSpacing) || columnSpacing < width ||
-      !Number.isFinite(rowSpacing) || rowSpacing < depth) throw new RangeError('spacing must exceed hive footprint');
+  const offsets = footprint === 'equipment' ? equipmentOffsets(facing, frontAccess) :
+    { minX: -width / 2, maxX: width / 2, minY: -depth / 2, maxY: depth / 2 };
+  const envelopeWidth = offsets.maxX - offsets.minX, envelopeDepth = offsets.maxY - offsets.minY;
+  if (!Number.isFinite(columnSpacing) || columnSpacing < envelopeWidth ||
+      !Number.isFinite(rowSpacing) || rowSpacing < envelopeDepth) throw new RangeError('spacing must exceed selected footprint');
   if (!Number.isFinite(setback) || setback < 0) throw new RangeError('setback must be nonnegative and finite');
   const xs = site.map(p => p[0]), ys = site.map(p => p[1]);
   const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-  const columns = Math.max(0, Math.floor((maxX - minX - width - 2 * setback + EPS) / columnSpacing) + 1);
-  const rows = Math.max(0, Math.floor((maxY - minY - depth - 2 * setback + EPS) / rowSpacing) + 1);
+  const columns = Math.max(0, Math.floor((maxX - minX - envelopeWidth - 2 * setback + EPS) / columnSpacing) + 1);
+  const rows = Math.max(0, Math.floor((maxY - minY - envelopeDepth - 2 * setback + EPS) / rowSpacing) + 1);
   if (columns * rows > 100000) throw new RangeError('site grid exceeds 100000 candidates');
   const [dx, dy] = faces[facing], hives = [];
   for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++) {
-    const x = round(minX + setback + width / 2 + column * columnSpacing);
-    const y = round(minY + setback + depth / 2 + row * rowSpacing);
-    if (!rectangleFits(x, y, width, depth, site, setback)) continue;
+    const x = round(footprint === 'equipment' ? minX + setback - offsets.minX + column * columnSpacing :
+      minX + setback + width / 2 + column * columnSpacing);
+    const y = round(footprint === 'equipment' ? minY + setback - offsets.minY + row * rowSpacing :
+      minY + setback + depth / 2 + row * rowSpacing);
+    const centerX = x + (offsets.minX + offsets.maxX) / 2;
+    const centerY = y + (offsets.minY + offsets.maxY) / 2;
+    if (!rectangleFits(centerX, centerY, envelopeWidth, envelopeDepth, site, setback)) continue;
     if (hives.length >= 1000) throw new RangeError('maximum 1000 hives');
+    const clearance = { minX: x + offsets.minX, maxX: x + offsets.maxX,
+      minY: y + offsets.minY, maxY: y + offsets.maxY };
     hives.push({ id: `hive-${row + 1}-${column + 1}`, row: row + 1, column: column + 1,
-      x, y, width, depth, facing, entrance: { x: round(x + dx * width / 2), y: round(y + dy * depth / 2) } });
+      x: round(x), y: round(y), width, depth, facing,
+      ...(footprint === 'equipment' ? { clearance } : {}),
+      entrance: { x: round(x + dx * width / 2), y: round(y + dy * depth / 2) } });
   }
   return { unit: 'm', hives, bounds: { width: round(maxX - minX), depth: round(maxY - minY) },
-    site: { polygon: site, setback } };
+    site: { polygon: site, setback, ...(footprint === 'equipment' ? { footprint, frontAccess } : {}) } };
 }
 
 export function renderApiarySvg(plan) {
@@ -135,9 +168,10 @@ export function renderApiarySvg(plan) {
     const y = toY(h.y - h.depth / 2);
     const w = h.width * scale, d = h.depth * scale;
     const ex = toX(h.entrance.x), ey = toY(h.entrance.y);
+    const envelope = h.clearance ? `<rect class="equipment-envelope" x="${toX(h.clearance.minX)}" y="${toY(h.clearance.minY)}" width="${(h.clearance.maxX - h.clearance.minX) * scale}" height="${(h.clearance.maxY - h.clearance.minY) * scale}" fill="none" stroke="#9de4d5" stroke-width="2" stroke-dasharray="5 3"/>` : '';
     return `<g class="hive" aria-label="Hive ${h.row}-${h.column}">
       <title>Hive ${h.row}-${h.column}, facing ${h.facing}</title>
-      <rect x="${x}" y="${y}" width="${w}" height="${d}" rx="3" fill="#61442a"/>
+      ${envelope}<rect x="${x}" y="${y}" width="${w}" height="${d}" rx="3" fill="#61442a"/>
       <rect x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${d - 8}" fill="#dba852" stroke="#f4db91" stroke-width="2"/>
       <path d="M ${x + 7} ${y + d / 2} H ${x + w - 7}" stroke="#704924" stroke-width="2"/>
       <rect class="roof" x="${x + 10}" y="${y + 10}" width="${w - 20}" height="${d - 20}" fill="#b8893c" stroke="#664623" stroke-width="1"/>

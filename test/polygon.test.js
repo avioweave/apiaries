@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { planApiaryInPolygon, generateApiary, renderApiarySvg } from '../src/apiary.js';
-import { createSiteOverlay } from '../src/assets.js';
+import { createSiteOverlay, createApiary } from '../src/assets.js';
 import * as THREE from 'three';
 
 const L = [[0, 0], [4, 0], [4, 1.5], [2, 1.5], [2, 4], [0, 4]];
@@ -20,6 +20,41 @@ test('concave polygon accepts only whole box footprints plus setback, in stable 
     const [ar, ac] = a.split('-').slice(1).map(Number), [br, bc] = b.split('-').slice(1).map(Number);
     return ar - br || ac - bc;
   }));
+});
+
+test('equipment envelope excludes roof, landing and requested front access from a concave site', () => {
+  const polygon = [[0, 0], [2, 0], [2, 1.2], [1, 1.2], [1, 0.42], [0, 0.42]];
+  const box = planApiaryInPolygon({ polygon, columnSpacing: 1.2 });
+  assert.ok(box.hives.some(h => h.x < 1), 'legacy box footprint admits the left shelf');
+  const plan = planApiaryInPolygon({ polygon, columnSpacing: 1.2, footprint: 'equipment', frontAccess: 0.2 });
+  assert.ok(plan.hives.length > 0, 'right-hand area is a positive placement control');
+  assert.ok(plan.hives.every(h => h.x > 1), 'the overhang and landing cannot project beyond the left shelf');
+  assert.equal(plan.site.footprint, 'equipment');
+  assert.equal(plan.site.frontAccess, 0.2);
+  for (const h of plan.hives) {
+    assert.ok(h.clearance.minX >= 1 && h.clearance.maxX <= 2);
+    assert.ok(h.clearance.minY >= 0 && h.clearance.maxY <= 1.2);
+    assert.ok(h.clearance.maxY - h.y >= 0.535, 'landing projects 0.335 m plus access 0.2 m');
+  }
+  assert.match(renderApiarySvg(plan), /class="equipment-envelope"/);
+  assert.ok(createSiteOverlay(plan).getObjectByName('equipment-envelope').isLineLoop);
+});
+
+test('all headings keep the actual roof and landing geometry inside exported clearance rectangles', () => {
+  const polygon = [[0, 0], [5, 0], [5, 5], [0, 5]];
+  for (const facing of ['north', 'east', 'south', 'west']) {
+    const plan = planApiaryInPolygon({ polygon, facing, footprint: 'equipment', frontAccess: 0.3, setback: 0.2 });
+    const group = createApiary(plan); group.updateMatrixWorld(true);
+    assert.ok(plan.hives.length > 0, facing);
+    for (let i = 0; i < plan.hives.length; i++) {
+      const c = plan.hives[i].clearance;
+      for (const name of ['roof', 'landing-board']) {
+        const b = new THREE.Box3().setFromObject(group.children[i].getObjectByName(name));
+        assert.ok(b.min.x >= c.minX - 1e-6 && b.max.x <= c.maxX + 1e-6 &&
+          b.min.z >= c.minY - 1e-6 && b.max.z <= c.maxY + 1e-6, `${facing} ${name} outside envelope`);
+      }
+    }
+  }
 });
 
 test('notch crossing a hive interior is rejected even when all four corners lie within the site', () => {
@@ -66,7 +101,9 @@ test('finite simple nonzero polygon and spacing/setback validation rejects inval
     [[0, 0], [Infinity, 0], [0, 1]],
     [[0, 0], [1, 0]],
   ]) assert.throws(() => planApiaryInPolygon({ polygon }), RangeError);
-  for (const options of [{ setback: -1 }, { setback: Infinity }, { columnSpacing: 0.2 }, { rowSpacing: NaN }, { facing: 'toString' }])
+  for (const options of [{ setback: -1 }, { setback: Infinity }, { columnSpacing: 0.2 }, { rowSpacing: NaN }, { facing: 'toString' },
+    { footprint: 'roofOnly' }, { frontAccess: -0.1 }, { frontAccess: Infinity },
+    { footprint: 'equipment', columnSpacing: 0.55 }, { footprint: 'equipment', rowSpacing: 0.5 }])
     assert.throws(() => planApiaryInPolygon({ polygon: L, ...options }), RangeError);
   assert.deepEqual(generateApiary({ rows: 1, columns: 1 }).hives[0].entrance, { x: 0.255, y: 0.42 });
 });

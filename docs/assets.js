@@ -145,6 +145,15 @@ export function createSiteOverlay(plan) {
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
   const outline = new THREE.LineLoop(geometry, new THREE.LineBasicMaterial({ name: 'site-outline', color: 0xffdc78 }));
   outline.name = 'site-outline'; overlay.add(outline);
+  for (const h of plan.hives) if (h.clearance) {
+    const { minX, maxX, minY, maxY } = h.clearance;
+    const envelope = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(minX, 0.023, minY), new THREE.Vector3(maxX, 0.023, minY),
+      new THREE.Vector3(maxX, 0.023, maxY), new THREE.Vector3(minX, 0.023, maxY),
+    ]);
+    const line = new THREE.LineLoop(envelope, new THREE.LineBasicMaterial({ color: 0x9de4d5 }));
+    line.name = 'equipment-envelope'; overlay.add(line);
+  }
   return overlay;
 }
 
