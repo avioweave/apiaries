@@ -57,6 +57,26 @@ test('all headings keep the actual roof and landing geometry inside exported cle
   }
 });
 
+test('top-bar site footprint contains closed and removed roof plus landing and front access at every heading', () => {
+  const polygon = [[0, 0], [6, 0], [6, 6], [0, 6]];
+  for (const facing of ['south', 'east', 'north', 'west']) {
+    const plan = planApiaryInPolygon({ polygon, facing, footprint: 'topbar', frontAccess: 0.4, setback: 0.15,
+      columnSpacing: 2, rowSpacing: 2 });
+    assert.ok(plan.hives.length, facing);
+    const group = createApiary(plan, { type: 'topbar', roofOpen: true }); group.updateMatrixWorld(true);
+    assert.ok(createApiary(plan).getObjectByName('top-bars'), 'plan type selects matching asset by default');
+    for (let i = 0; i < plan.hives.length; i++) {
+      const c = plan.hives[i].clearance;
+      for (const name of ['roof', 'landing-board']) {
+        const b = new THREE.Box3().setFromObject(group.children[i].getObjectByName(name));
+        assert.ok(b.min.x >= c.minX - 1e-6 && b.max.x <= c.maxX + 1e-6 &&
+          b.min.z >= c.minY - 1e-6 && b.max.z <= c.maxY + 1e-6, `${facing}: ${name} beyond clearance`);
+      }
+    }
+  }
+  assert.equal(planApiaryInPolygon({ polygon: [[0,0],[0.9,0],[0.9,0.9],[0,0.9]], footprint: 'topbar' }).hives.length, 0);
+});
+
 test('notch crossing a hive interior is rejected even when all four corners lie within the site', () => {
   const notch = [[0, 0], [3, 0], [3, 3], [1.5, 3], [1.5, 1.5], [1.4, 1.5], [1.4, 3], [0, 3]];
   const plan = planApiaryInPolygon({ polygon: notch, columnSpacing: 1.2, rowSpacing: 1, setback: 0 });

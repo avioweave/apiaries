@@ -6,6 +6,7 @@ export function inspectionCameraDistance(size, aspect) {
 
 export function sceneCountLabel(mode, plannedCount) {
   if (mode === 'inspection') return 'Open super · one hive';
+  if (mode === 'topbar') return 'Top-bar hive · removable roof';
   if (mode === 'single') return 'One detailed hive';
   return `${plannedCount} hives`;
 }

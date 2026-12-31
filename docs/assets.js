@@ -143,6 +143,65 @@ export function createHive({ color = 'ochre', roof = 'pitched', month, inspectio
   return hive;
 }
 
+/** Illustrative long top-bar hive; +Z faces its entrance, dimensions in metres. */
+export function createTopBarHive({ roofOpen = false, month } = {}) {
+  if (typeof roofOpen !== 'boolean') throw new TypeError('roofOpen must be boolean');
+  if (month !== undefined && (!Number.isInteger(month) || month < 1 || month > 12)) throw new RangeError('month must be 1–12');
+  const hive = new THREE.Group(); hive.name = 'top-bar-hive';
+  const maps = getHiveTextures();
+  const wood = new THREE.MeshStandardMaterial({ name: 'topbar-wood', color: 0xa67742, map: maps.wood, roughness: 0.9, side: THREE.DoubleSide });
+  const edge = new THREE.MeshStandardMaterial({ name: 'topbar-edge', color: 0x624426, map: maps.wood, roughness: 0.9 });
+  const metal = new THREE.MeshStandardMaterial({ name: 'topbar-roof-metal', color: 0x8e9996, map: maps.roof, metalness: 0.55, roughness: 0.45 });
+  const dark = new THREE.MeshStandardMaterial({ name: 'topbar-entrance', color: 0x272016, roughness: 1 });
+  const stand = new THREE.Group(); stand.name = 'stand'; hive.add(stand);
+  for (const x of [-0.39, 0.39]) for (const z of [-0.17, 0.17]) {
+    box(stand, 'stand-leg', [0.055, 0.35, 0.055], edge, [x, 0.175, z]);
+  }
+  for (const z of [-0.17, 0.17]) box(stand, 'stand-rail', [0.87, 0.045, 0.055], edge, [0, 0.325, z]);
+  // Four separate panels surround an actual hollow trapezoidal trough.
+  const panel = (name, verts) => {
+    const shape = new THREE.BufferGeometry();
+    shape.setAttribute('position', new THREE.Float32BufferAttribute(verts.flat(), 3));
+    shape.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+    shape.setIndex([0, 1, 2, 0, 2, 3]); shape.computeVertexNormals();
+    return piece(hive, name, shape, wood, 0, 0, 0);
+  };
+  for (const s of [-1, 1]) {
+    const zAt = y => s * (0.12 + (y - 0.37) * 0.125 / 0.26);
+    const sideQuad = (x0, x1, y0, y1) => panel('trough-side',
+      [[x0, y0, zAt(y0)], [x1, y0, zAt(y0)], [x1, y1, zAt(y1)], [x0, y1, zAt(y1)]]);
+    if (s < 0) sideQuad(-0.46, 0.46, 0.37, 0.63);
+    else {
+      sideQuad(-0.46, 0.46, 0.37, 0.394);
+      sideQuad(-0.46, -0.065, 0.394, 0.416);
+      sideQuad(0.065, 0.46, 0.394, 0.416);
+      sideQuad(-0.46, 0.46, 0.416, 0.63);
+    }
+    panel('trough-end', [[s * 0.46, 0.37, -0.12], [s * 0.46, 0.37, 0.12],
+      [s * 0.46, 0.63, 0.245], [s * 0.46, 0.63, -0.245]]);
+    box(hive, 'top-rim', [0.95, 0.018, 0.022], edge, [0, 0.635, s * 0.25]);
+  }
+  box(hive, 'trough-floor', [0.92, 0.018, 0.25], edge, [0, 0.37, 0]);
+  const bars = new THREE.Group(); bars.name = 'top-bars'; hive.add(bars);
+  for (let i = 0; i < 27; i++) {
+    const bar = box(bars, 'top-bar', [0.032, 0.022, 0.52], wood, [(i - 13) * 0.033, 0.661, 0]);
+    // A guide underneath each bar suggests where the comb would start.
+    box(bar, 'comb-guide', [0.009, 0.008, 0.42], edge, [0, -0.015, 0]);
+  }
+  box(hive, 'entrance', [0.13, 0.022, 0.006], dark, [0, 0.405, 0.105]);
+  box(hive, 'landing-board', [0.21, 0.016, 0.18], edge, [0, 0.38, 0.295]);
+  const roof = new THREE.Group(); roof.name = 'roof'; hive.add(roof);
+  box(roof, 'roof-skin', [1.04, 0.024, 0.58], metal, [0, 0.765, 0]);
+  for (const x of [-0.49, 0.49]) box(roof, 'roof-end', [0.023, 0.075, 0.58], edge, [x, 0.724, 0]);
+  for (const z of [-0.27, 0.27]) box(roof, 'roof-rail', [0.98, 0.035, 0.024], edge, [0, 0.733, z]);
+  if ([12, 1, 2].includes(month)) box(roof, 'roof-snow', [1.0, 0.012, 0.54],
+    new THREE.MeshStandardMaterial({ name: 'snow', color: 0xe8f1eb, roughness: 1 }), [0, 0.784, 0]);
+  if (month !== undefined && ![12, 1, 2].includes(month)) hive.add(createSeasonDetails({ month }));
+  // Detached lid lies flat behind the trough, leaving the bars readable.
+  roof.position.set(0, roofOpen ? -0.685 : -0.011, roofOpen ? -0.68 : 0);
+  return hive;
+}
+
 /** Handheld bee smoker, grounded at y=0, about 28 cm tall. No simulated smoke. */
 export function createSmoker() {
   const smoker = new THREE.Group(); smoker.name = 'smoker';
@@ -210,9 +269,11 @@ export function createApiary(plan, options = {}) {
   if (!plan || !Array.isArray(plan.hives)) throw new TypeError('expected a generated apiary plan');
   const group = new THREE.Group(); group.name = 'apiary';
   const headings = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 };
+  const type = options.type ?? (plan.site?.footprint === 'topbar' ? 'topbar' : 'langstroth');
+  if (!['topbar', 'langstroth'].includes(type)) throw new RangeError('unknown hive type');
   for (const h of plan.hives) {
     if (!Object.hasOwn(headings, h.facing)) throw new RangeError('unknown hive facing');
-    const hive = createHive(options);
+    const hive = type === 'topbar' ? createTopBarHive(options) : createHive(options);
     hive.name = h.id;
     hive.position.set(h.x, 0, h.y);
     hive.rotation.y = headings[h.facing];

@@ -9,6 +9,10 @@ test('inspection close camera fits the equipment without sizing for twice its he
   assert.ok(inspectionCameraDistance(size, 1.05) < 2.4, 'narrow view does not become a distant miniature');
 });
 
+test('top-bar single presentation does not claim all planned hives are visible', () => {
+  assert.equal(sceneCountLabel('topbar', 12), 'Top-bar hive · removable roof');
+});
+
 test('single hive presentations do not label the unseen planned hives as rendered', () => {
   assert.equal(sceneCountLabel('inspection', 12), 'Open super · one hive');
   assert.equal(sceneCountLabel('single', 12), 'One detailed hive');

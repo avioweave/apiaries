@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { generateApiary, planApiaryInPolygon, renderApiarySvg } from './apiary.js';
-import { createApiary, createHive, createSmoker, createSiteOverlay } from './assets.js';
+import { createApiary, createHive, createTopBarHive, createSmoker, createSiteOverlay } from './assets.js';
 import { inspectionCameraDistance, sceneCountLabel } from './presentation.js';
 
 const form = document.querySelector('#planner');
@@ -12,7 +12,7 @@ const canvas = document.querySelector('#scene');
 const view = document.querySelector('#view');
 const preset = document.querySelector('#camera');
 const params = new URLSearchParams(location.search);
-for (const [select, value] of [[form.elements.mode, params.get('mode')], [form.elements.shape, params.get('shape')], [form.elements.footprint, params.get('footprint')], [form.elements.month, params.get('month')], [preset, params.get('camera')]]) {
+for (const [select, value] of [[form.elements.mode, params.get('mode')], [form.elements.hiveType, params.get('hiveType')], [form.elements.shape, params.get('shape')], [form.elements.footprint, params.get('footprint')], [form.elements.month, params.get('month')], [preset, params.get('camera')]]) {
   if ([...select.options].some(option => option.value === value)) select.value = value;
 }
 let current, asset;
@@ -76,25 +76,40 @@ function setCamera() {
   controls.update();
 }
 function update() {
+  // Re-enable before FormData so changing modes retains the selected values.
+  for (const name of ['hiveType', 'color', 'roof']) form.elements[name].disabled = false;
   const fields = Object.fromEntries(new FormData(form));
   try {
+    if (fields.mode === 'inspection' || fields.mode === 'topbar') {
+      fields.hiveType = fields.mode === 'inspection' ? 'langstroth' : 'topbar';
+      form.elements.hiveType.value = fields.hiveType;
+    }
+    const type = fields.mode === 'inspection' ? 'langstroth' :
+      fields.mode === 'topbar' || fields.hiveType === 'topbar' ? 'topbar' : 'langstroth';
+    form.elements.hiveType.disabled = fields.mode === 'inspection' || fields.mode === 'topbar';
+    form.elements.color.disabled = form.elements.roof.disabled = type === 'topbar';
+    if (fields.shape === 'polygon') {
+      form.elements.footprint.value = type === 'topbar' ? 'topbar' :
+        fields.footprint === 'topbar' ? 'equipment' : fields.footprint;
+      fields.footprint = form.elements.footprint.value;
+    }
     const layout = {
       rowSpacing: Number(fields.rowSpacing), columnSpacing: Number(fields.columnSpacing), facing: fields.facing,
     };
     current = fields.shape === 'polygon'
       ? planApiaryInPolygon({ ...layout, polygon: JSON.parse(fields.polygon), setback: Number(fields.setback),
-        footprint: fields.footprint, frontAccess: Number(fields.frontAccess) })
+        footprint: type === 'topbar' ? 'topbar' : fields.footprint, frontAccess: Number(fields.frontAccess) })
       : generateApiary({ ...layout, rows: Number(fields.rows), columns: Number(fields.columns) });
     if (asset) scene.remove(asset);
     const singleView = fields.mode !== 'apiary';
     const options = { color: fields.color, roof: fields.roof, month: Number(fields.month),
-      inspection: fields.mode === 'inspection' };
+      type, roofOpen: fields.mode === 'topbar', inspection: fields.mode === 'inspection' };
     asset = new THREE.Group(); asset.name = 'apiary-showcase';
     if (current.site && !singleView) asset.add(createSiteOverlay(current));
-    asset.add(singleView ? createHive(options) : createApiary(current, options));
+    asset.add(singleView ? (type === 'topbar' ? createTopBarHive(options) : createHive(options)) : createApiary(current, options));
     if (current.hives.length && fields.mode !== 'inspection' && (!current.site || singleView)) {
       const smoker = createSmoker();
-      smoker.position.set(singleView ? 0.47 : current.hives[0].x + 0.47,
+      smoker.position.set(singleView ? (type === 'topbar' ? 0.75 : 0.47) : current.hives[0].x + (type === 'topbar' ? 0.75 : 0.47),
         0, singleView ? 0.36 : current.hives[0].y + 0.36);
       asset.add(smoker);
     }
@@ -103,6 +118,7 @@ function update() {
     summary.textContent = singleView ? sceneCountLabel(fields.mode, current.hives.length)
       : `${sceneCountLabel(fields.mode, current.hives.length)} · ${current.bounds.width} × ${current.bounds.depth} m plan`;
     status.textContent = fields.mode === 'inspection' ? 'Open super and lifted frame · drag to orbit. Static illustrative inspection pose.' :
+      fields.mode === 'topbar' ? 'Open top-bar trough and detached roof · drag to orbit. Static illustrative pose.' :
       '3D model ready · drag to orbit, scroll to zoom. Plan ready to export.';
     document.querySelectorAll('[data-export]').forEach(button => { button.disabled = false; });
     setCamera();
@@ -115,6 +131,9 @@ function update() {
     document.querySelectorAll('[data-export]').forEach(button => { button.disabled = true; });
   }
 }
+for (const event of ['input', 'change']) form.elements.footprint.addEventListener(event, () => {
+  if (form.elements.footprint.value === 'topbar') form.elements.hiveType.value = 'topbar';
+});
 form.addEventListener('input', update);
 form.addEventListener('change', update);
 preset.addEventListener('change', setCamera);

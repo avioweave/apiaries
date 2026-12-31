@@ -23,12 +23,14 @@ python3 -m http.server 8000 --directory docs
 
 ```js
 import * as THREE from 'three';
-import { createHive, createApiary, createSmoker, createSiteOverlay, HIVE_COLORS, HIVE_ROOFS } from '@avioweave/apiaries';
+import { createHive, createTopBarHive, createApiary, createSmoker, createSiteOverlay, HIVE_COLORS, HIVE_ROOFS } from '@avioweave/apiaries';
 import { generateApiary, planApiaryInPolygon, renderApiarySvg } from '@avioweave/apiaries/planner';
 import { seasonForMonth, createSeasonDetails } from '@avioweave/apiaries/season';
 
 const hive = createHive({ color: 'sage', roof: 'pitched' }); // THREE.Group
 const openHive = createHive({ color: 'sage', roof: 'pitched', inspection: true }); // alternative static inspection pose
+const topBar = createTopBarHive({ roofOpen: true, month: 7 }); // open 27-bar trough, roof set behind it
+scene.add(topBar); // same +Z entrance; omit roofOpen for the closed roof
 scene.add(hive); // local +Z is the entrance/front; base at y=0, metres
 const plan = generateApiary({ rows: 2, columns: 3, columnSpacing: 1.2, rowSpacing: 2, facing: 'south' });
 const apiary = createApiary(plan, { color: 'ochre', roof: 'flat' });
@@ -57,7 +59,15 @@ Use Three.js `>=0.160.0` as a peer dependency in the sim. Returned hive groups c
 
 `month` is an optional integer 1–12 on `createHive` and `createApiary`. January/February/December add a light snow cap and entrance reducer; spring and summer add small decorative planting; autumn adds ground leaves. The month picker changes visible geometry in the demo, not bee population, foraging, actual weather, phenology or honey yield. Omitting `month` preserves the existing unseasoned model. Reproducible local views: `?shape=polygon&month=1&camera=quarter` and `?mode=single&month=7&camera=close`.
 
-Coordinates and dimensions are metres, with planner origin at the **north-west** corner, +x east and +y south. Hive centers use a 0.51 × 0.42 m **box** footprint; roof and landing board project beyond that. Rows/columns range from 1 to 100 with at most 1000 hives, and pitches cannot be smaller than the box footprint. For tight placement, allow extra space for roof overhangs, landings, aisles and access. This is stylized simulation equipment, not engineering or beekeeping advice.
+Coordinates and dimensions are metres, with planner origin at the **north-west** corner, +x east and +y south. Legacy stacked-hive centers use a 0.51 × 0.42 m **box** footprint; roof and landing board project beyond that. Top-bar polygons use their own dimensions and envelope below. Rows/columns range from 1 to 100 with at most 1000 hives, and pitches cannot be smaller than the selected polygon footprint. For tight placement, allow extra space for roof overhangs, landings, aisles and access. This is stylized simulation equipment, not engineering or beekeeping advice.
+
+## Top-bar hive and site fit
+
+`createTopBarHive({ roofOpen: false, month })` returns a standalone, metre-scale `THREE.Group` with a tapering open wooden trough, 27 adjacent crosswise bars with starter guides, a front opening and landing, a stand, and a removable flat roof. `roofOpen: true` places the whole roof on the ground behind the trough (a static demonstration, not an articulated hinge). `createApiary(plan, { type: 'topbar', month })` uses this form instead of the existing stacked-frame form. The existing `createHive({ inspection: true })` scene remains independent. Demo presets: `?mode=topbar&camera=close&month=7`, `?mode=topbar&camera=close&month=1`, or `?mode=apiary&hiveType=topbar&shape=polygon&camera=quarter`.
+
+For whole-equipment polygon siting use `planApiaryInPolygon({ polygon, footprint: 'topbar', frontAccess: 0.3, ... })`. The rotated clearance is ±0.54 m along the trough, 1.00 m behind its center (including a removed roof lying behind), and 0.39 m plus user-chosen access ahead. It conservatively contains the closed roof, placed roof and landing; it is **not** a certified working aisle or biological siting guarantee. The demo automatically selects that envelope for top-bar hives on polygon sites. Rectangle-grid output retains its legacy bounds and cannot claim the whole opened equipment fits. The roof and bars are geometric illustrations; no comb colony, ventilation, beekeeper clearance or engineering performance is simulated.
+
+Proportions were informed by the UN Food and Agriculture Organization's *Beekeeping in Africa*, Chapter 4, “The top-bar hive” and its Kenyan top-bar specifications (https://www.fao.org/4/t0104e/t0104e07.htm). FAO describes comb hanging from movable bars and specifies 32 mm bar width for its **tropical honeybee** example; this model's 27 bars are 32 mm wide on 33 mm centers, across a roughly 0.92 m long trough. That regional measurement is **not** a recommendation for every species or location, particularly not an assumption about US bees. The roof, stand, landing and access buffer are illustrative choices, not a reproduction of an approved construction drawing; measure real equipment and consult local beekeeping guidance.
 
 ## Equipment coverage
 

@@ -113,6 +113,32 @@ test('inspection opens a real super, sets the lid down, and exposes a removable 
   assert.ok(part(apiary, 'lifted-frame'), 'public apiary builder forwards inspection option');
 });
 
+test('top-bar hive has a tapered open trough, 27 crosswise bars and removable roof on a stand', () => {
+  assert.equal(typeof assets.createTopBarHive, 'function');
+  const closed = assets.createTopBarHive();
+  const opened = assets.createTopBarHive({ roofOpen: true, month: 1 });
+  for (const name of ['trough-side', 'trough-end', 'trough-floor', 'top-bars', 'roof', 'entrance', 'landing-board', 'stand']) assert.ok(part(opened, name), name);
+  assert.equal(part(opened, 'top-bars').children.length, 27);
+  assert.ok(bounds(part(opened, 'roof')).max.z < -0.25, 'removed roof occupies rear access envelope');
+  assert.ok(bounds(part(closed, 'roof')).min.y > bounds(part(closed, 'top-bars')).max.y);
+  assert.ok(bounds(part(closed, 'roof')).min.y - bounds(part(closed, 'top-bars')).max.y < 0.006,
+    'closed lid seats close to the bars rather than floating above them');
+  assert.ok(bounds(part(opened, 'roof-snow')).max.z < -0.25, 'winter snow moves with removed lid');
+  const side = part(opened, 'trough-side').geometry.attributes.position;
+  assert.ok(side.count >= 4);
+  assert.ok(Math.max(...Array.from({length: side.count}, (_, i) => Math.abs(side.getZ(i)))) > 0.2);
+  opened.updateMatrixWorld(true);
+  const frontRay = (x) => new THREE.Raycaster(new THREE.Vector3(x, 0.405, 0.6), new THREE.Vector3(0, 0, -1))
+    .intersectObject(opened, true).filter(hit => hit.object.name !== 'landing-board')[0];
+  assert.equal(frontRay(0).object.name, 'entrance', 'opening reveals a recessed dark surface');
+  assert.ok(frontRay(0).point.z < 0.13, 'opening extends behind the sloped front wall');
+  assert.equal(frontRay(0.2).object.name, 'trough-side', 'adjacent front wall stays solid');
+  assert.ok(part(assets.createTopBarHive({ month: 7 }), 'summer-flower'), 'summer is visibly distinct');
+  assert.ok(bounds(opened).min.y >= -0.001);
+  assert.ok(part(createApiary(generateApiary({ rows: 1, columns: 1 }), { type: 'topbar' }), 'top-bars'));
+  assert.throws(() => assets.createTopBarHive({ roofOpen: 'yes' }), TypeError);
+});
+
 test('smoker factory exposes a scaled vented metal can, conical spout, handle and bellows', () => {
   assert.equal(typeof assets.createSmoker, 'function');
   const smoker = assets.createSmoker();

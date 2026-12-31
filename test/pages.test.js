@@ -42,7 +42,7 @@ test('polygon demo offers an equipment envelope and front access clearance', () 
   assert.match(html, /name="footprint"[^>]*>[\s\S]*value="equipment" selected/);
   assert.match(html, /name="frontAccess"/);
   const app = read('demo/app.js').toString();
-  assert.match(app, /footprint: fields\.footprint/);
+  assert.match(app, /footprint: type === 'topbar' \? 'topbar' : fields\.footprint/);
   assert.match(app, /frontAccess: Number\(fields\.frontAccess\)/);
   assert.match(app, /current\.site && !singleView/);
 });
@@ -52,9 +52,25 @@ test('Pages demo exposes inspection as a distinct scene that invokes the public 
   assert.match(html, /value="inspection">Open super/);
   const app = read('demo/app.js').toString();
   assert.match(app, /inspection: fields\.mode === 'inspection'/);
-  assert.match(app, /singleView \? createHive\(options\)/);
-  assert.match(read('docs/index.html').toString(), /src="\.\/app\.js\?v=inspection-2"/, 'new presentation code must avoid a stale cached module');
+  assert.match(app, /type === 'topbar' \? createTopBarHive\(options\) : createHive\(options\)/);
+  assert.match(read('docs/index.html').toString(), /src="\.\/app\.js\?v=topbar-1"/, 'new presentation code must avoid a stale cached module');
   assert.deepEqual(read('demo/app.js'), read('docs/app.js'));
+});
+
+test('Pages offers top-bar scene and model controls with mirrored runtime and cache revision', () => {
+  const html = read('docs/index.html').toString();
+  assert.match(html, /value="topbar">Top-bar hive/);
+  assert.match(html, /name="hiveType"/);
+  assert.match(html, /value="topbar">Top-bar roof/);
+  const app = read('demo/app.js').toString();
+  assert.match(app, /createTopBarHive\(/);
+  assert.match(app, /fields\.hiveType/);
+  assert.match(app, /form\.elements\.hiveType\.disabled = fields\.mode === 'inspection' \|\| fields\.mode === 'topbar'/);
+  assert.match(app, /form\.elements\.color\.disabled = form\.elements\.roof\.disabled = type === 'topbar'/);
+  assert.match(app, /form\.elements\.footprint\.value = type === 'topbar' \? 'topbar'/);
+  assert.deepEqual(read('demo/app.js'), read('docs/app.js'));
+  assert.deepEqual(read('src/assets.js'), read('docs/assets.js'));
+  assert.deepEqual(read('src/apiary.js'), read('docs/apiary.js'));
 });
 
 test('Pages mirrors season module and month control affects 3D builders', () => {

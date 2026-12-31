@@ -46,6 +46,20 @@ function equipmentOffsets(facing, frontAccess) {
     minY: Math.min(...rotated.map(p => p[1])), maxY: Math.max(...rotated.map(p => p[1])) };
 }
 
+const TOPBAR_HALF_LENGTH = 0.54, TOPBAR_BACK = -1.0, TOPBAR_FRONT = 0.39;
+function topBarOffsets(facing, frontAccess) {
+  const corners = [[-TOPBAR_HALF_LENGTH, TOPBAR_BACK], [TOPBAR_HALF_LENGTH, TOPBAR_BACK],
+    [TOPBAR_HALF_LENGTH, TOPBAR_FRONT + frontAccess], [-TOPBAR_HALF_LENGTH, TOPBAR_FRONT + frontAccess]];
+  const rotated = corners.map(([x, y]) => {
+    if (facing === 'north') return [-x, -y];
+    if (facing === 'east') return [y, -x];
+    if (facing === 'west') return [-y, x];
+    return [x, y];
+  });
+  return { minX: Math.min(...rotated.map(p => p[0])), maxX: Math.max(...rotated.map(p => p[0])),
+    minY: Math.min(...rotated.map(p => p[1])), maxY: Math.max(...rotated.map(p => p[1])) };
+}
+
 const EPS = 1e-9;
 const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
 const between = (a, b, c) => Math.min(a, b) - EPS <= c && c <= Math.max(a, b) + EPS;
@@ -118,11 +132,14 @@ export function planApiaryInPolygon({ polygon, columnSpacing = 1.2, rowSpacing =
   facing = 'south', footprint = 'box', frontAccess = 0 } = {}) {
   const site = validatePolygon(polygon);
   if (!Object.hasOwn(faces, facing)) throw new RangeError('unknown facing');
-  if (!['box', 'equipment'].includes(footprint)) throw new RangeError('unknown footprint');
+  if (!['box', 'equipment', 'topbar'].includes(footprint)) throw new RangeError('unknown footprint');
   if (!Number.isFinite(frontAccess) || frontAccess < 0) throw new RangeError('frontAccess must be nonnegative and finite');
-  const width = facing === 'east' || facing === 'west' ? DEPTH : WIDTH;
-  const depth = facing === 'east' || facing === 'west' ? WIDTH : DEPTH;
-  const offsets = footprint === 'equipment' ? equipmentOffsets(facing, frontAccess) :
+  const bodyWidth = footprint === 'topbar' ? 0.92 : WIDTH;
+  const bodyDepth = footprint === 'topbar' ? 0.49 : DEPTH;
+  const width = facing === 'east' || facing === 'west' ? bodyDepth : bodyWidth;
+  const depth = facing === 'east' || facing === 'west' ? bodyWidth : bodyDepth;
+  const offsets = footprint === 'topbar' ? topBarOffsets(facing, frontAccess) :
+    footprint === 'equipment' ? equipmentOffsets(facing, frontAccess) :
     { minX: -width / 2, maxX: width / 2, minY: -depth / 2, maxY: depth / 2 };
   const envelopeWidth = offsets.maxX - offsets.minX, envelopeDepth = offsets.maxY - offsets.minY;
   if (!Number.isFinite(columnSpacing) || columnSpacing < envelopeWidth ||
@@ -135,9 +152,9 @@ export function planApiaryInPolygon({ polygon, columnSpacing = 1.2, rowSpacing =
   if (columns * rows > 100000) throw new RangeError('site grid exceeds 100000 candidates');
   const [dx, dy] = faces[facing], hives = [];
   for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++) {
-    const x = round(footprint === 'equipment' ? minX + setback - offsets.minX + column * columnSpacing :
+    const x = round(footprint !== 'box' ? minX + setback - offsets.minX + column * columnSpacing :
       minX + setback + width / 2 + column * columnSpacing);
-    const y = round(footprint === 'equipment' ? minY + setback - offsets.minY + row * rowSpacing :
+    const y = round(footprint !== 'box' ? minY + setback - offsets.minY + row * rowSpacing :
       minY + setback + depth / 2 + row * rowSpacing);
     const centerX = x + (offsets.minX + offsets.maxX) / 2;
     const centerY = y + (offsets.minY + offsets.maxY) / 2;
@@ -147,11 +164,11 @@ export function planApiaryInPolygon({ polygon, columnSpacing = 1.2, rowSpacing =
       minY: y + offsets.minY, maxY: y + offsets.maxY };
     hives.push({ id: `hive-${row + 1}-${column + 1}`, row: row + 1, column: column + 1,
       x: round(x), y: round(y), width, depth, facing,
-      ...(footprint === 'equipment' ? { clearance } : {}),
+      ...(footprint !== 'box' ? { clearance } : {}),
       entrance: { x: round(x + dx * width / 2), y: round(y + dy * depth / 2) } });
   }
   return { unit: 'm', hives, bounds: { width: round(maxX - minX), depth: round(maxY - minY) },
-    site: { polygon: site, setback, ...(footprint === 'equipment' ? { footprint, frontAccess } : {}) } };
+    site: { polygon: site, setback, ...(footprint !== 'box' ? { footprint, frontAccess } : {}) } };
 }
 
 export function renderApiarySvg(plan) {
