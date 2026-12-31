@@ -67,7 +67,7 @@ Coordinates and dimensions are metres, with planner origin at the **north-west**
 | Handheld bee smoker with bellows | Scene-verified |
 | Flat/ pitched roof and four paint colors | Scene-verified |
 | Deterministic planned apiary | Scene-verified |
-| Open-super inspection pose with seven framed comb panels | Geometry/test-ready; visual scene review pending |
+| Open-super inspection pose with seven framed comb panels | Scene-verified at 1440px summer/winter and 390px narrow width |
 | Interactive frame removal, hive tool, bee suit, extractor, bottles | Not modeled |
 | Bee flight/foraging, honey processing, physics | Not simulated |
 

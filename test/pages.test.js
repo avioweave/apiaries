@@ -13,6 +13,7 @@ test('Pages includes exact source modules and favicon at the paths used by the d
   for (const [source, mirrored] of [
     ['src/apiary.js', 'docs/apiary.js'],
     ['demo/app.js', 'docs/app.js'],
+    ['demo/presentation.js', 'docs/presentation.js'],
     ['icon.svg', 'docs/icon.svg'],
   ]) assert.deepEqual(read(mirrored), read(source), `${mirrored} differs from ${source}`);
   const html = read('docs/index.html').toString();
@@ -52,6 +53,7 @@ test('Pages demo exposes inspection as a distinct scene that invokes the public 
   const app = read('demo/app.js').toString();
   assert.match(app, /inspection: fields\.mode === 'inspection'/);
   assert.match(app, /singleView \? createHive\(options\)/);
+  assert.match(read('docs/index.html').toString(), /src="\.\/app\.js\?v=inspection-2"/, 'new presentation code must avoid a stale cached module');
   assert.deepEqual(read('demo/app.js'), read('docs/app.js'));
 });
 

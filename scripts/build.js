@@ -7,6 +7,7 @@ for (const [source, dest] of [
   ['src/textures.js', 'docs/textures.js'],
   ['src/season.js', 'docs/season.js'],
   ['demo/app.js', 'docs/app.js'],
+  ['demo/presentation.js', 'docs/presentation.js'],
   ['icon.svg', 'docs/icon.svg'],
   ['node_modules/three/build/three.module.min.js', 'docs/vendor/three.module.min.js'],
   ['node_modules/three/examples/jsm/controls/OrbitControls.js', 'docs/vendor/addons/OrbitControls.js'],

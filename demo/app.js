@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { generateApiary, planApiaryInPolygon, renderApiarySvg } from './apiary.js';
 import { createApiary, createHive, createSmoker, createSiteOverlay } from './assets.js';
+import { inspectionCameraDistance, sceneCountLabel } from './presentation.js';
 
 const form = document.querySelector('#planner');
 const preview = document.querySelector('#preview');
@@ -65,7 +66,9 @@ function setCamera() {
     top: [0.01, 2, 0.02], close: [0.8, 0.54, 1.25],
   };
   const [x, y, z] = directions[preset.value];
-  const distance = (preset.value === 'close' ? 1.4 : 1.65) * radius;
+  const distance = form.elements.mode.value === 'inspection' && preset.value === 'close'
+    ? inspectionCameraDistance(size, camera.aspect)
+    : (preset.value === 'close' ? 1.4 : 1.65) * radius;
   controls.target.copy(center);
   camera.position.copy(center).add(new THREE.Vector3(x, y, z).normalize().multiplyScalar(distance));
   camera.lookAt(center);
@@ -97,7 +100,8 @@ function update() {
     }
     scene.add(asset);
     preview.innerHTML = renderApiarySvg(current);
-    summary.textContent = `${singleView ? (fields.mode === 'inspection' ? 'Open super · ' : 'One detailed hive · ') : ''}${current.hives.length} hives · ${current.bounds.width} × ${current.bounds.depth} m plan`;
+    summary.textContent = singleView ? sceneCountLabel(fields.mode, current.hives.length)
+      : `${sceneCountLabel(fields.mode, current.hives.length)} · ${current.bounds.width} × ${current.bounds.depth} m plan`;
     status.textContent = fields.mode === 'inspection' ? 'Open super and lifted frame · drag to orbit. Static illustrative inspection pose.' :
       '3D model ready · drag to orbit, scroll to zoom. Plan ready to export.';
     document.querySelectorAll('[data-export]').forEach(button => { button.disabled = false; });
