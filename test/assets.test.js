@@ -73,6 +73,46 @@ test('appearance options change actual material and roof geometry, and reject un
   for (const options of [{ color: 'toString' }, { roof: 'dome' }]) assert.throws(() => createHive(options), RangeError);
 });
 
+test('inspection opens a real super, sets the lid down, and exposes a removable textured frame', () => {
+  const closed = createHive();
+  const inspected = createHive({ inspection: true });
+  assert.equal(part(closed, 'inspection-frames'), undefined, 'default remains the lightweight closed hive');
+  const roof = bounds(part(inspected, 'roof'));
+  assert.ok(roof.min.y >= -0.001 && roof.min.y < 0.05, 'lid rests beside the hive at ground level');
+  assert.ok(roof.min.x > 0.3, 'lid is clear of the exposed super');
+  const frames = part(inspected, 'inspection-frames');
+  assert.equal(frames.children.length, 7);
+  const lifted = part(frames, 'lifted-frame');
+  assert.ok(lifted && bounds(lifted).max.y > 0.8, 'one frame is visibly raised');
+  assert.ok(bounds(part(lifted, 'comb')).max.y > 0.7);
+  const cells = lifted.children.filter(child => child.name === 'comb-cell');
+  assert.equal(cells.length, 72);
+  assert.ok(Math.max(...cells.map(cell => bounds(cell).max.z)) > bounds(part(lifted, 'comb')).max.z,
+    'wax cell relief sits on the comb face');
+  inspected.traverse(o => { if (o.isMesh) {
+    assert.ok(o.material instanceof THREE.MeshStandardMaterial, o.name);
+    assert.equal(o.castShadow, true, o.name);
+    assert.equal(o.receiveShadow, true, o.name);
+  } });
+  inspected.updateMatrixWorld(true);
+  const ray = (x, z) => new THREE.Raycaster(new THREE.Vector3(x, 1.3, z), new THREE.Vector3(0, -1, 0))
+    .intersectObject(inspected, true);
+  assert.equal(ray(0, 0.10)[0].object.name, 'frame-top', 'top view sees frame bars, not a solid box or lid');
+  assert.equal(ray(0.25, 0.125)[0].object.material.name, 'trim', 'super rim remains around opening');
+  assert.throws(() => createHive({ inspection: 'yes' }), TypeError);
+  const winter = createHive({ inspection: true, month: 1 });
+  winter.updateMatrixWorld(true);
+  const snow = winter.getObjectByName('roof-snow');
+  assert.ok(bounds(snow).min.x > 0.3, 'winter snow travels with the removed roof');
+  assert.ok(bounds(part(winter, 'entrance-reducer')).max.x < 0.2, 'entrance reducer stays at the hive');
+  const flatWinter = createHive({ inspection: true, roof: 'flat', month: 1 });
+  flatWinter.updateMatrixWorld(true);
+  assert.ok(bounds(part(flatWinter, 'roof')).min.y >= 0, 'flat lid rests on the ground');
+  assert.ok(bounds(part(flatWinter, 'roof-snow')).min.x > 0.3, 'flat lid carries its snow');
+  const apiary = createApiary(generateApiary({ rows: 1, columns: 1 }), { inspection: true });
+  assert.ok(part(apiary, 'lifted-frame'), 'public apiary builder forwards inspection option');
+});
+
 test('smoker factory exposes a scaled vented metal can, conical spout, handle and bellows', () => {
   assert.equal(typeof assets.createSmoker, 'function');
   const smoker = assets.createSmoker();

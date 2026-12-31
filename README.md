@@ -28,6 +28,7 @@ import { generateApiary, planApiaryInPolygon, renderApiarySvg } from '@avioweave
 import { seasonForMonth, createSeasonDetails } from '@avioweave/apiaries/season';
 
 const hive = createHive({ color: 'sage', roof: 'pitched' }); // THREE.Group
+const openHive = createHive({ color: 'sage', roof: 'pitched', inspection: true }); // alternative static inspection pose
 scene.add(hive); // local +Z is the entrance/front; base at y=0, metres
 const plan = generateApiary({ rows: 2, columns: 3, columnSpacing: 1.2, rowSpacing: 2, facing: 'south' });
 const apiary = createApiary(plan, { color: 'ochre', roof: 'flat' });
@@ -50,6 +51,8 @@ console.log(seasonForMonth(1), summerDetail.name);
 
 Use Three.js `>=0.160.0` as a peer dependency in the sim. Returned hive groups contain named meshes for stand, bottom board, brood and super boxes, painted trim, side handles, an open lower-front entrance passage with recessed dark backing, landing board and metal lid; all meshes cast and receive shadows with `MeshStandardMaterial` finishes. The wood and paint sample a deterministic procedural grain map; roof panels sample a galvanized pattern and have raised seams. `createSmoker()` provides a vented metal can, conical lid/spout, handle and wooden/leather bellows. Colors: `ochre`, `sage`, `ivory`, `blue`; roof shapes: `pitched`, `flat`. Each call creates independently owned geometry/materials; procedural texture maps are shared and should be disposed only after all assets are finished. The scene demo adds its own lights and ground; factories do not.
 
+`inspection: true` on `createHive` (also forwarded by `createApiary`) replaces the solid super with four walls and an open rim containing seven wooden frames. One frame is raised in a **static illustrative pose** with two-sided hexagonal wax relief; the roof rests beside the hive on the ground, and winter roof snow follows it. The ordinary closed hive remains lightweight and unchanged. Use the demo's `?mode=inspection&camera=close&month=7` or `month=1` for this standalone view. This is not an animated lift, removable frame interface, fully detailed brood chamber, colony state, or a colony-handling simulation. The detached lid extends beyond the closed hive's polygon equipment envelope, so the demo does not show inspection within a polygon site.
+
 `planApiaryInPolygon` accepts a simple (non-self-intersecting), nonzero-area polygon of finite `[east,south]` metre pairs, including concave shapes and translated/negative coordinates. It scans a deterministic grid anchored at the polygon's minimum x/y. By default, the legacy API tests each entire rotated **box footprint** (0.51 × 0.42 m) against the polygon and setback. For site-aware use, pass `footprint: 'equipment', frontAccess: 0.3`: a conservative rotated 0.60 m roof-width envelope extends 0.245 m behind the hive center and 0.335 m to the landing edge, then the requested 0.3 m further in front. The whole envelope plus `setback` must fit; clearance rectangles are included in JSON (`hive.clearance`), outlined cyan in SVG/3D, and determine spacing validation. `frontAccess` is an illustrative requested buffer, not a mandated working aisle. The rectangular `generateApiary` API and its output remain unchanged and do **not** claim whole-equipment containment. Grid candidates are capped at 100,000, accepted hives at 1,000. The 3D overlay and SVG export show the site boundary. The demo defaults to equipment fit for polygon sites and omits its loose smoker prop in that mode.
 
 `month` is an optional integer 1–12 on `createHive` and `createApiary`. January/February/December add a light snow cap and entrance reducer; spring and summer add small decorative planting; autumn adds ground leaves. The month picker changes visible geometry in the demo, not bee population, foraging, actual weather, phenology or honey yield. Omitting `month` preserves the existing unseasoned model. Reproducible local views: `?shape=polygon&month=1&camera=quarter` and `?mode=single&month=7&camera=close`.
@@ -64,7 +67,8 @@ Coordinates and dimensions are metres, with planner origin at the **north-west**
 | Handheld bee smoker with bellows | Scene-verified |
 | Flat/ pitched roof and four paint colors | Scene-verified |
 | Deterministic planned apiary | Scene-verified |
-| Removable frames, hive tool, bee suit, extractor, bottles | Not modeled |
+| Open-super inspection pose with seven framed comb panels | Geometry/test-ready; visual scene review pending |
+| Interactive frame removal, hive tool, bee suit, extractor, bottles | Not modeled |
 | Bee flight/foraging, honey processing, physics | Not simulated |
 
 ## Scope & what to build next (read this first)

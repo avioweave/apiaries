@@ -83,20 +83,23 @@ function update() {
         footprint: fields.footprint, frontAccess: Number(fields.frontAccess) })
       : generateApiary({ ...layout, rows: Number(fields.rows), columns: Number(fields.columns) });
     if (asset) scene.remove(asset);
-    const options = { color: fields.color, roof: fields.roof, month: Number(fields.month) };
+    const singleView = fields.mode !== 'apiary';
+    const options = { color: fields.color, roof: fields.roof, month: Number(fields.month),
+      inspection: fields.mode === 'inspection' };
     asset = new THREE.Group(); asset.name = 'apiary-showcase';
-    if (current.site && fields.mode !== 'single') asset.add(createSiteOverlay(current));
-    asset.add(fields.mode === 'single' ? createHive(options) : createApiary(current, options));
-    if (current.hives.length && (!current.site || fields.mode === 'single')) {
+    if (current.site && !singleView) asset.add(createSiteOverlay(current));
+    asset.add(singleView ? createHive(options) : createApiary(current, options));
+    if (current.hives.length && fields.mode !== 'inspection' && (!current.site || singleView)) {
       const smoker = createSmoker();
-      smoker.position.set(fields.mode === 'single' ? 0.47 : current.hives[0].x + 0.47,
-        0, fields.mode === 'single' ? 0.36 : current.hives[0].y + 0.36);
+      smoker.position.set(singleView ? 0.47 : current.hives[0].x + 0.47,
+        0, singleView ? 0.36 : current.hives[0].y + 0.36);
       asset.add(smoker);
     }
     scene.add(asset);
     preview.innerHTML = renderApiarySvg(current);
-    summary.textContent = `${fields.mode === 'single' ? 'One detailed hive · ' : ''}${current.hives.length} hives · ${current.bounds.width} × ${current.bounds.depth} m plan`;
-    status.textContent = '3D model ready · drag to orbit, scroll to zoom. Plan ready to export.';
+    summary.textContent = `${singleView ? (fields.mode === 'inspection' ? 'Open super · ' : 'One detailed hive · ') : ''}${current.hives.length} hives · ${current.bounds.width} × ${current.bounds.depth} m plan`;
+    status.textContent = fields.mode === 'inspection' ? 'Open super and lifted frame · drag to orbit. Static illustrative inspection pose.' :
+      '3D model ready · drag to orbit, scroll to zoom. Plan ready to export.';
     document.querySelectorAll('[data-export]').forEach(button => { button.disabled = false; });
     setCamera();
   } catch (error) {

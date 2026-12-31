@@ -19,8 +19,34 @@ function box(parent, name, size, material, center) {
   return piece(parent, name, new THREE.BoxGeometry(...size), material, ...center);
 }
 
+function inspectionFrames(hive, wood) {
+  const frames = new THREE.Group(); frames.name = 'inspection-frames'; hive.add(frames);
+  const wax = new THREE.MeshStandardMaterial({ name: 'wax-comb', color: 0xc9933b, roughness: 0.92 });
+  const cell = new THREE.MeshStandardMaterial({ name: 'wax-cell', color: 0x9a6327, roughness: 0.9 });
+  for (let i = 0; i < 7; i++) {
+    const frame = new THREE.Group();
+    frame.name = i === 3 ? 'lifted-frame' : 'seated-frame';
+    frame.position.set(0, i === 3 ? 0.23 : 0, (i - 3) * 0.05);
+    frames.add(frame);
+    box(frame, 'frame-top', [0.455, 0.016, 0.028], wood, [0, 0.65, 0]);
+    for (const x of [-0.209, 0.209]) box(frame, 'frame-side', [0.013, 0.129, 0.021], wood, [x, 0.5775, 0]);
+    box(frame, 'frame-bottom', [0.427, 0.011, 0.021], wood, [0, 0.512, 0]);
+    box(frame, 'comb', [0.403, 0.105, 0.012], wax, [0, 0.578, 0]);
+    // A shallow hexagonal relief on the lifted comb's two visible faces.
+    if (i === 3) for (const side of [-1, 1]) {
+      for (let row = 0; row < 4; row++) for (let column = 0; column < 9; column++) {
+        const hex = piece(frame, 'comb-cell', new THREE.CylinderGeometry(0.016, 0.016, 0.002, 6), cell,
+          (column - 4) * 0.041 + (row % 2) * 0.02, 0.535 + row * 0.027, side * 0.007);
+        hex.rotation.x = Math.PI / 2;
+      }
+    }
+  }
+  return frames;
+}
+
 /** Create a standalone reusable THREE.Group hive. Caller owns its geometry/material disposal. */
-export function createHive({ color = 'ochre', roof = 'pitched', month } = {}) {
+export function createHive({ color = 'ochre', roof = 'pitched', month, inspection = false } = {}) {
+  if (typeof inspection !== 'boolean') throw new TypeError('inspection must be boolean');
   if (!Object.hasOwn(HIVE_COLORS, color)) throw new RangeError(`unknown hive color: ${color}`);
   if (!HIVE_ROOFS.includes(roof)) throw new RangeError(`unknown roof: ${roof}`);
   const hive = new THREE.Group(); hive.name = 'hive';
@@ -56,8 +82,22 @@ export function createHive({ color = 'ochre', roof = 'pitched', month } = {}) {
     [0, (openingTop + broodBottom) / 2, 0.165]);
   box(hive, 'entrance-sill', [0.23, 0.005, 0.044], wood, [0, broodBottom + 0.0025, 0.182]);
   box(hive, 'brood-rim', [WIDTH + 0.003, 0.016, DEPTH + 0.003], trim, [0, 0.492, 0]);
-  box(hive, 'super-box', [WIDTH - 0.015, 0.143, DEPTH - 0.012], paint, [0, 0.572, 0]);
-  box(hive, 'super-rim', [WIDTH + 0.003, 0.014, DEPTH + 0.003], trim, [0, 0.65, 0]);
+  if (inspection) {
+    const bodyWidth = WIDTH - 0.015, bodyDepth = DEPTH - 0.012;
+    // Four real walls and four independent rim rails leave the frame opening clear.
+    for (const z of [-1, 1]) box(hive, z > 0 ? 'super-box' : 'super-back',
+      [bodyWidth, 0.143, 0.018], paint, [0, 0.572, z * (bodyDepth / 2 - 0.009)]);
+    for (const x of [-1, 1]) box(hive, 'super-side', [0.018, 0.143, bodyDepth - 0.036], paint,
+      [x * (bodyWidth / 2 - 0.009), 0.572, 0]);
+    for (const z of [-1, 1]) box(hive, 'super-rim', [WIDTH + 0.003, 0.014, 0.018], trim,
+      [0, 0.65, z * (DEPTH / 2 - 0.009)]);
+    for (const x of [-1, 1]) box(hive, 'super-rim', [0.018, 0.014, DEPTH - 0.036], trim,
+      [x * (WIDTH / 2 - 0.009), 0.65, 0]);
+    inspectionFrames(hive, wood);
+  } else {
+    box(hive, 'super-box', [WIDTH - 0.015, 0.143, DEPTH - 0.012], paint, [0, 0.572, 0]);
+    box(hive, 'super-rim', [WIDTH + 0.003, 0.014, DEPTH + 0.003], trim, [0, 0.65, 0]);
+  }
   for (const y of [0.29, 0.36, 0.43, 0.56]) {
     for (const z of [-0.208, 0.208]) box(hive, 'wood-joint', [0.485, 0.003, 0.004], wood, [0, y, z]);
   }
@@ -91,7 +131,15 @@ export function createHive({ color = 'ochre', roof = 'pitched', month } = {}) {
     piece(cap, 'front-gable', gable, trim, 0, 0, 0.211);
     piece(cap, 'back-gable', gable, trim, 0, 0, -0.225);
   }
-  if (month !== undefined) hive.add(createSeasonDetails({ month, roof }));
+  if (month !== undefined) {
+    const details = createSeasonDetails({ month, roof });
+    if (inspection) for (const snow of [...details.children].filter(child => child.name === 'roof-snow')) {
+      details.remove(snow);
+      cap.add(snow); // snow remains on the detached lid, never floating above the super
+    }
+    hive.add(details);
+  }
+  if (inspection) cap.position.set(0.75, -0.64, -0.28);
   return hive;
 }
 

@@ -43,7 +43,16 @@ test('polygon demo offers an equipment envelope and front access clearance', () 
   const app = read('demo/app.js').toString();
   assert.match(app, /footprint: fields\.footprint/);
   assert.match(app, /frontAccess: Number\(fields\.frontAccess\)/);
-  assert.match(app, /current\.site && fields\.mode !== 'single'/);
+  assert.match(app, /current\.site && !singleView/);
+});
+
+test('Pages demo exposes inspection as a distinct scene that invokes the public hive builder', () => {
+  const html = read('docs/index.html').toString();
+  assert.match(html, /value="inspection">Open super/);
+  const app = read('demo/app.js').toString();
+  assert.match(app, /inspection: fields\.mode === 'inspection'/);
+  assert.match(app, /singleView \? createHive\(options\)/);
+  assert.deepEqual(read('demo/app.js'), read('docs/app.js'));
 });
 
 test('Pages mirrors season module and month control affects 3D builders', () => {
