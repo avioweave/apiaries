@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { generateApiary, planApiaryInPolygon, renderApiarySvg } from './apiary.js';
-import { createApiary, createHive, createTopBarHive, createSmoker, createSiteOverlay } from './assets.js';
+import { createApiary, createHive, createTopBarHive, createSmoker, createHiveTool, createBeeVeil, createSiteOverlay } from './assets.js';
 import { inspectionCameraDistance, sceneCountLabel } from './presentation.js';
 
 const form = document.querySelector('#planner');
@@ -108,10 +108,18 @@ function update() {
     if (current.site && !singleView) asset.add(createSiteOverlay(current));
     asset.add(singleView ? (type === 'topbar' ? createTopBarHive(options) : createHive(options)) : createApiary(current, options));
     if (current.hives.length && fields.mode !== 'inspection' && (!current.site || singleView)) {
+      const originX = singleView ? 0 : current.hives[0].x, originY = singleView ? 0 : current.hives[0].y;
+      const smokerX = type === 'topbar' ? 0.75 : 0.47;
       const smoker = createSmoker();
-      smoker.position.set(singleView ? (type === 'topbar' ? 0.75 : 0.47) : current.hives[0].x + (type === 'topbar' ? 0.75 : 0.47),
-        0, singleView ? 0.36 : current.hives[0].y + 0.36);
+      smoker.position.set(originX + smokerX, 0, originY + 0.36);
       asset.add(smoker);
+      const tool = createHiveTool();
+      tool.rotation.y = Math.PI / 5;
+      tool.position.set(originX + smokerX + 0.22, 0, originY + 0.22);
+      asset.add(tool);
+      const veil = createBeeVeil();
+      veil.position.set(originX - (type === 'topbar' ? 0.75 : 0.47), 0, originY + 0.33);
+      asset.add(veil);
     }
     scene.add(asset);
     preview.innerHTML = renderApiarySvg(current);

@@ -152,6 +152,50 @@ test('smoker factory exposes a scaled vented metal can, conical spout, handle an
   for (const name of ['smoker-metal', 'bellows-leather', 'smoker-wood', 'vent-dark']) assert.ok(finishes.has(name));
 });
 
+test('hive tool is a flat steel bar with a scraper paddle at one end and a curled hook at the other', () => {
+  assert.equal(typeof assets.createHiveTool, 'function');
+  const tool = assets.createHiveTool();
+  assert.ok(tool instanceof THREE.Group);
+  for (const name of ['tool-shaft', 'tool-scraper', 'tool-bevel', 'tool-hook', 'tool-notch']) assert.ok(part(tool, name), name);
+  const b = bounds(tool);
+  assert.ok(b.min.y >= -0.001, 'tool rests on the ground');
+  assert.ok(b.max.x - b.min.x > 0.2 && b.max.x - b.min.x < 0.3, 'about 25 cm long');
+  assert.ok(b.max.y < 0.02, 'lies flat rather than standing upright');
+  const scraper = bounds(part(tool, 'tool-scraper')), hook = bounds(part(tool, 'tool-hook'));
+  assert.ok(scraper.min.x > hook.max.x, 'scraper and hook sit at opposite ends');
+  tool.traverse(o => { if (o.isMesh) {
+    assert.ok(o.material instanceof THREE.MeshStandardMaterial, o.name);
+    assert.equal(o.castShadow, true, o.name);
+    assert.equal(o.receiveShadow, true, o.name);
+    assert.equal(o.material.name, 'tool-steel', o.name);
+  } });
+});
+
+test('bee veil helmet stands on a peg stand with netting, a band, and a grounded pair of gloves', () => {
+  assert.equal(typeof assets.createBeeVeil, 'function');
+  const gear = assets.createBeeVeil();
+  assert.ok(gear instanceof THREE.Group);
+  for (const name of ['stand-base', 'stand-pole', 'helmet']) assert.ok(part(gear, name), name);
+  const helmet = part(gear, 'helmet');
+  for (const name of ['helmet-crown', 'helmet-brim', 'veil-net', 'veil-band']) assert.ok(part(helmet, name), name);
+  const gloves = gear.children.filter(child => child.name === 'glove');
+  assert.equal(gloves.length, 2, 'a laid pair of gloves');
+  for (const glove of gloves) for (const name of ['glove-palm', 'glove-thumb', 'glove-cuff']) assert.ok(part(glove, name), name);
+  const fingerCounts = gloves.map(glove => glove.children.filter(c => c.name === 'glove-finger').length);
+  assert.deepEqual(fingerCounts, [4, 4]);
+  const b = bounds(gear);
+  assert.ok(b.min.y >= -0.001, 'stand and gloves rest on the ground');
+  assert.ok(b.max.y > 0.45 && b.max.y < 0.6, 'about half a metre tall including the helmet');
+  const finishes = new Set();
+  gear.traverse(o => { if (o.isMesh) {
+    assert.ok(o.material instanceof THREE.MeshStandardMaterial, o.name);
+    assert.equal(o.castShadow, true, o.name);
+    assert.equal(o.receiveShadow, true, o.name);
+    finishes.add(o.material.name);
+  } });
+  for (const name of ['veil-stand-wood', 'veil-helmet', 'veil-net', 'veil-band', 'glove-leather', 'glove-cuff']) assert.ok(finishes.has(name), name);
+});
+
 test('apiary maps planner metres and entrances to 3D positions and headings deterministically', () => {
   const plan = generateApiary({ rows: 2, columns: 2, facing: 'east' });
   const a = createApiary(plan, { color: 'sage' }), b = createApiary(plan, { color: 'sage' });

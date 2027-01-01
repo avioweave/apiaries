@@ -23,7 +23,7 @@ python3 -m http.server 8000 --directory docs
 
 ```js
 import * as THREE from 'three';
-import { createHive, createTopBarHive, createApiary, createSmoker, createSiteOverlay, HIVE_COLORS, HIVE_ROOFS } from '@avioweave/apiaries';
+import { createHive, createTopBarHive, createApiary, createSmoker, createHiveTool, createBeeVeil, createSiteOverlay, HIVE_COLORS, HIVE_ROOFS } from '@avioweave/apiaries';
 import { generateApiary, planApiaryInPolygon, renderApiarySvg } from '@avioweave/apiaries/planner';
 import { seasonForMonth, createSeasonDetails } from '@avioweave/apiaries/season';
 
@@ -38,6 +38,12 @@ scene.add(apiary); // plan +x east → world +x, plan +y south → world +z
 const smoker = createSmoker(); // standalone THREE.Group, roughly 28 cm tall, base at y=0
 smoker.position.set(plan.hives[0].x + 0.47, 0, plan.hives[0].y + 0.36);
 scene.add(smoker);
+const hiveTool = createHiveTool(); // standalone THREE.Group, ~25 cm flat steel bar, lies on the ground
+hiveTool.position.set(plan.hives[0].x + 0.7, 0, plan.hives[0].y + 0.2);
+scene.add(hiveTool);
+const veil = createBeeVeil(); // standalone THREE.Group: helmet + netted veil on a stand, gloves laid at its base
+veil.position.set(plan.hives[0].x - 0.5, 0, plan.hives[0].y + 0.3);
+scene.add(veil);
 const svg = renderApiarySvg(plan); // retained planner/export
 
 const shaped = planApiaryInPolygon({
@@ -51,7 +57,7 @@ const summerDetail = createSeasonDetails({ month: 7 }); // attach to another hiv
 console.log(seasonForMonth(1), summerDetail.name);
 ```
 
-Use Three.js `>=0.160.0` as a peer dependency in the sim. Returned hive groups contain named meshes for stand, bottom board, brood and super boxes, painted trim, side handles, an open lower-front entrance passage with recessed dark backing, landing board and metal lid; all meshes cast and receive shadows with `MeshStandardMaterial` finishes. The wood and paint sample a deterministic procedural grain map; roof panels sample a galvanized pattern and have raised seams. `createSmoker()` provides a vented metal can, conical lid/spout, handle and wooden/leather bellows. Colors: `ochre`, `sage`, `ivory`, `blue`; roof shapes: `pitched`, `flat`. Each call creates independently owned geometry/materials; procedural texture maps are shared and should be disposed only after all assets are finished. The scene demo adds its own lights and ground; factories do not.
+Use Three.js `>=0.160.0` as a peer dependency in the sim. Returned hive groups contain named meshes for stand, bottom board, brood and super boxes, painted trim, side handles, an open lower-front entrance passage with recessed dark backing, landing board and metal lid; all meshes cast and receive shadows with `MeshStandardMaterial` finishes. The wood and paint sample a deterministic procedural grain map; roof panels sample a galvanized pattern and have raised seams. `createSmoker()` provides a vented metal can, conical lid/spout, handle and wooden/leather bellows. `createHiveTool()` provides a flat steel bar with a beveled scraper paddle at one end and a curled hook at the other, lying flat on the ground (~25 cm). `createBeeVeil()` provides a wide-brimmed helmet with a netted veil and drawstring band on a peg stand, with a laid pair of gauntlet gloves at its base (~0.5 m tall); it is a stylized helmet-and-veil illustration, not a full protective suit, and has no wearer attachment/rigging. Colors: `ochre`, `sage`, `ivory`, `blue`; roof shapes: `pitched`, `flat`. Each call creates independently owned geometry/materials; procedural texture maps are shared and should be disposed only after all assets are finished. The scene demo adds its own lights and ground; factories do not.
 
 `inspection: true` on `createHive` (also forwarded by `createApiary`) replaces the solid super with four walls and an open rim containing seven wooden frames. One frame is raised in a **static illustrative pose** with two-sided hexagonal wax relief; the roof rests beside the hive on the ground, and winter roof snow follows it. The ordinary closed hive remains lightweight and unchanged. Use the demo's `?mode=inspection&camera=close&month=7` or `month=1` for this standalone view. This is not an animated lift, removable frame interface, fully detailed brood chamber, colony state, or a colony-handling simulation. The detached lid extends beyond the closed hive's polygon equipment envelope, so the demo does not show inspection within a polygon site.
 
@@ -75,10 +81,12 @@ Proportions were informed by the UN Food and Agriculture Organization's *Beekeep
 |---|---|
 | Layered hive with stand, brood/super, entrance, wood grain and ridged lid | Scene-verified |
 | Handheld bee smoker with bellows | Scene-verified |
+| Hive tool (scraper paddle + curled pry hook) | Scene-verified |
+| Bee veil helmet, netting and gauntlet gloves (illustrative, no wearer rig) | Scene-verified |
 | Flat/ pitched roof and four paint colors | Scene-verified |
 | Deterministic planned apiary | Scene-verified |
 | Open-super inspection pose with seven framed comb panels | Scene-verified at 1440px summer/winter and 390px narrow width |
-| Interactive frame removal, hive tool, bee suit, extractor, bottles | Not modeled |
+| Full bee suit body/jacket, interactive frame removal, extractor, bottles | Not modeled |
 | Bee flight/foraging, honey processing, physics | Not simulated |
 
 ## Scope & what to build next (read this first)
@@ -89,9 +97,11 @@ that would be a nice add-on."* The repo name itself is his — this is not a ten
 on confirmation, it's a real, named ask with three distinct parts, **in priority order as he described them**:
 
 1. **The tools and equipment people actually use to run hives and harvest honey** — this is the explicit
-   emphasis in his own phrasing ("the stuff people use for the tools"), not just pretty hive boxes. Think:
-   smokers, hive tools (the actual pry-bar tool, not generic "a tool"), bee suits/veils/gloves, frames
-   (removable, holding the comb), supers (the stacked boxes), and the Langstroth box style common locally.
+   emphasis in his own phrasing ("the stuff people use for the tools"), not just pretty hive boxes. Smoker,
+   hive tool (the real pry-bar/scraper, `createHiveTool()`) and a bee veil/helmet with netting and gauntlet
+   gloves (`createBeeVeil()`, a helmet-and-veil illustration on a stand, not a full wearable suit) are now
+   scene-verified. Still open: a full bee suit body/jacket, frames removable as their own standalone prop
+   (today frames only exist inside the inspection pose), and the Langstroth box style's remaining detail.
 2. **Processing** — what happens after honey leaves the hive: uncapping knives/tools, extractors
    (the spinning centrifuge devices that pull honey out of frames), filtering/straining, bottling.
 3. **Labeling** — the conventions real honey producers put on jars: varietal (what the bees foraged —

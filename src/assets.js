@@ -233,6 +233,57 @@ export function createSmoker() {
   return smoker;
 }
 
+/** Handheld steel hive tool, grounded at y=0, about 25 cm long, lying flat. */
+export function createHiveTool() {
+  const tool = new THREE.Group(); tool.name = 'hive-tool';
+  const steel = new THREE.MeshStandardMaterial({ name: 'tool-steel', color: 0xb7c1c4, metalness: 0.85, roughness: 0.3 });
+  const thickness = 0.0045, half = thickness / 2;
+  box(tool, 'tool-shaft', [0.15, thickness, 0.022], steel, [0, half, 0]);
+  // Flattened beveled scraper paddle at one end, slightly wider than the shaft.
+  box(tool, 'tool-scraper', [0.05, thickness, 0.033], steel, [0.1, half, 0]);
+  box(tool, 'tool-bevel', [0.014, thickness * 0.6, 0.03], steel, [0.122, half, 0]);
+  // Curled hook at the other end, bent in the plane of the flat bar, for prying frames/nails.
+  const hook = piece(tool, 'tool-hook', new THREE.TorusGeometry(0.021, 0.0032, 8, 20, Math.PI * 1.2),
+    steel, -0.096, half, 0);
+  hook.rotation.x = Math.PI / 2;
+  hook.rotation.z = Math.PI * 0.35;
+  box(tool, 'tool-notch', [0.016, thickness, 0.009], steel, [-0.116, half, 0.013]);
+  return tool;
+}
+
+/** Bee veil helmet on a stand with a laid pair of gauntlet gloves, grounded at y=0, ~0.52 m tall. */
+export function createBeeVeil() {
+  const gear = new THREE.Group(); gear.name = 'bee-veil';
+  const wood = new THREE.MeshStandardMaterial({ name: 'veil-stand-wood', color: 0x8a6643, map: getHiveTextures().wood, roughness: 0.9 });
+  const fabric = new THREE.MeshStandardMaterial({ name: 'veil-helmet', color: 0xf3efe0, roughness: 0.82 });
+  const net = new THREE.MeshStandardMaterial({ name: 'veil-net', color: 0x1c1f1d, roughness: 0.75, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+  const band = new THREE.MeshStandardMaterial({ name: 'veil-band', color: 0x2c2c2c, roughness: 0.8 });
+  const leather = new THREE.MeshStandardMaterial({ name: 'glove-leather', color: 0xd8c08a, roughness: 0.88 });
+  const cuff = new THREE.MeshStandardMaterial({ name: 'glove-cuff', color: 0xe9dcb8, roughness: 0.85 });
+
+  // Upright peg stand the helmet rests on, like a hat stand.
+  piece(gear, 'stand-base', new THREE.CylinderGeometry(0.07, 0.078, 0.018, 20), wood, 0, 0.009, 0);
+  piece(gear, 'stand-pole', new THREE.CylinderGeometry(0.014, 0.017, 0.4, 14), wood, 0, 0.218, 0);
+
+  // Wide-brimmed pith-style helmet with an attached netted veil draping below the brim.
+  const helmet = new THREE.Group(); helmet.name = 'helmet'; helmet.position.set(0, 0.418, 0); gear.add(helmet);
+  piece(helmet, 'helmet-crown', new THREE.SphereGeometry(0.095, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), fabric, 0, 0.01, 0);
+  piece(helmet, 'helmet-brim', new THREE.CylinderGeometry(0.15, 0.15, 0.012, 24), fabric, 0, -0.03, 0);
+  piece(helmet, 'veil-net', new THREE.CylinderGeometry(0.145, 0.12, 0.2, 20, 1, true), net, 0, -0.14, 0);
+  piece(helmet, 'veil-band', new THREE.TorusGeometry(0.12, 0.006, 8, 24), band, 0, -0.238, 0).rotation.x = Math.PI / 2;
+
+  // A laid pair of gauntlet gloves resting at the base of the stand.
+  for (const side of [-1, 1]) {
+    const glove = new THREE.Group(); glove.name = 'glove'; glove.position.set(side * 0.13, 0, 0.09); gear.add(glove);
+    glove.rotation.y = side * 0.35;
+    box(glove, 'glove-palm', [0.09, 0.012, 0.12], leather, [0, 0.006, 0]);
+    for (let i = 0; i < 4; i++) box(glove, 'glove-finger', [0.016, 0.01, 0.055], leather, [-0.03 + i * 0.02, 0.006, 0.083]);
+    box(glove, 'glove-thumb', [0.022, 0.01, 0.045], leather, [-0.05, 0.006, 0.01]);
+    box(glove, 'glove-cuff', [0.1, 0.014, 0.085], cuff, [0, 0.007, -0.085]);
+  }
+  return gear;
+}
+
 /** Ground-level, transparent polygon fill and boundary in world metres (+Z south). */
 export function createSiteOverlay(plan) {
   if (!plan?.site?.polygon) throw new TypeError('expected a polygon apiary plan');
